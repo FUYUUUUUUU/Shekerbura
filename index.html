@@ -663,8 +663,8 @@ function waLink(){
 }
 
 const RV = {
-  ru:{title:'Отзывы', hint:'Войдите через Google, чтобы написать отзыв', ph:'Введите комментарий…', send:'Отправить', empty:'Пока нет отзывов. Будьте первым!', loading:'Загрузка…', fail:'Отзывы временно недоступны.', gSub:'Вход и регистрация через ваш Google-аккаунт', chPhoto:'Сменить фото', offline:'Вход через Google сейчас недоступен. Попробуйте позже.', guest:'Гость', photoFail:'Не удалось сохранить фото.', sendFail:'Не удалось отправить отзыв. Попробуйте ещё раз.'},
-  en:{title:'Reviews', hint:'Sign in with Google to write a review', ph:'Write a comment…', send:'Send', empty:'No reviews yet. Be the first!', loading:'Loading…', fail:'Reviews are temporarily unavailable.', gSub:'Sign in or register with your Google account', chPhoto:'Change photo', offline:'Google sign-in is unavailable right now. Please try later.', guest:'Guest', photoFail:'Could not save the photo.', sendFail:'Could not send the review. Please try again.'}
+  ru:{title:'Отзывы', hint:'Войдите через Google, чтобы написать отзыв', ph:'Введите комментарий…', send:'Отправить', empty:'Пока нет отзывов. Будьте первым!', loading:'Загрузка…', fail:'Отзывы временно недоступны.', gSub:'Вход и регистрация через ваш Google-аккаунт', chPhoto:'Сменить фото', save:'Сохранить', saved:'Сохранено', contactMail:'Почта для связи', loginMail:'Почта входа (Google)', more:'Показать ещё', saveFail:'Не удалось сохранить. Попробуйте ещё раз.', nameReq:'Введите имя', offline:'Вход через Google сейчас недоступен. Попробуйте позже.', guest:'Гость', photoFail:'Не удалось сохранить фото.', sendFail:'Не удалось отправить отзыв. Попробуйте ещё раз.'},
+  en:{title:'Reviews', hint:'Sign in with Google to write a review', ph:'Write a comment…', send:'Send', empty:'No reviews yet. Be the first!', loading:'Loading…', fail:'Reviews are temporarily unavailable.', gSub:'Sign in or register with your Google account', chPhoto:'Change photo', save:'Save', saved:'Saved', contactMail:'Contact email', loginMail:'Sign-in email (Google)', more:'Show more', saveFail:'Could not save. Please try again.', nameReq:'Enter your name', offline:'Google sign-in is unavailable right now. Please try later.', guest:'Guest', photoFail:'Could not save the photo.', sendFail:'Could not send the review. Please try again.'}
 };
 const rv = k => RV[lang][k];
 function avatarHTML(u, cls){
@@ -686,14 +686,19 @@ function profileView(){
   return `<section class="account"><div class="form-box">
     <h2>${t('profileTitle')}</h2>
     <div class="av-wrap"><label class="av-big" for="avFile">${avatarHTML(u,'')}<span class="av-edit">${rv('chPhoto')}</span></label><input type="file" id="avFile" accept="image/*" hidden></div>
-    <div class="profile-line"><small>${t('name')}</small>${esc(u.name)}</div>
-    <div class="profile-line"><small>${t('email')}</small>${esc(u.email)}</div>
+    <form id="profForm">
+      <label class="pf-label">${t('name')}<input id="pfName" maxlength="60" value="${esc(u.name)}" required></label>
+      <label class="pf-label">${rv('contactMail')}<input id="pfMail" type="email" maxlength="120" value="${esc(u.contactEmail || u.email)}" placeholder="name@example.com"></label>
+      <div class="pf-login"><small>${rv('loginMail')}</small>${esc(u.email)}</div>
+      <button class="btn" style="width:100%;margin-top:6px" type="submit">${rv('save')}</button>
+    </form>
     <div class="msg" id="msg"></div>
-    <button class="btn" style="width:100%;margin-top:10px" id="logoutBtn">${t('logout')}</button>
+    <button class="btn" style="width:100%;margin-top:10px;background:transparent;border:1.5px solid var(--copper);color:var(--cream)" id="logoutBtn">${t('logout')}</button>
     <a class="back" style="display:block;text-align:center;margin-top:16px" data-route="#/">${t('home')}</a>
   </div></section>`;
 }
 function reviewsView(){
+  _rvLimit = 20;
   const u = currentUser();
   const form = u
     ? `<form class="rv-form" id="rvForm">${avatarHTML(u,'sm')}<input id="rvText" maxlength="600" placeholder="${rv('ph')}" autocomplete="off" required><button class="btn" type="submit">${rv('send')}</button></form>`
@@ -701,7 +706,7 @@ function reviewsView(){
   return `<section class="page rv-page"><div class="title"><h2>${rv('title')}</h2><span></span></div>
     <div class="rv-list" id="rvList"><p class="rv-note">${rv('loading')}</p></div>${form}</section>`;
 }
-let _rvUnsub = null;
+let _rvUnsub = null, _rvLimit = 20;
 function stopReviews(){ if (_rvUnsub){ try{ _rvUnsub(); }catch(e){} _rvUnsub = null; } }
 function startReviews(){
   const list = document.getElementById('rvList'); if (!list) return;
@@ -709,11 +714,14 @@ function startReviews(){
   _rvUnsub = FB.listen(arr => {
     const el = document.getElementById('rvList'); if (!el) return;
     if (!arr.length){ el.innerHTML = `<p class="rv-note">${rv('empty')}</p>`; return; }
+    const more = arr.length >= _rvLimit ? `<button class="btn rv-more" id="rvMore" type="button">${rv('more')}</button>` : '';
     el.innerHTML = arr.map(r => {
       const d = r.createdAt && r.createdAt.toDate ? r.createdAt.toDate().toLocaleDateString(lang === 'en' ? 'en-GB' : 'ru-RU') : '';
       return `<div class="rv-card">${avatarHTML({name:r.name, avatar:r.avatar, photo:r.photo},'')}<div><div class="rv-meta"><b>${esc(r.name || rv('guest'))}</b><small>${d}</small></div><p>${esc(r.text)}</p></div></div>`;
-    }).join('');
-  }, () => { const el = document.getElementById('rvList'); if (el) el.innerHTML = `<p class="rv-note">${rv('fail')}</p>`; });
+    }).join('') + more;
+    const mb = document.getElementById('rvMore');
+    if (mb) mb.onclick = () => { _rvLimit += 20; stopReviews(); startReviews(); };
+  }, () => { const el = document.getElementById('rvList'); if (el) el.innerHTML = `<p class="rv-note">${rv('fail')}</p>`; }, _rvLimit);
 }
 function resizeAvatar(file){
   return new Promise((res, rej) => {
@@ -804,6 +812,15 @@ function bindView(){
   ['googleBtn','rvLogin'].forEach(id => { const el = document.getElementById(id); if (el) el.onclick = doLogin; });
   const lo = document.getElementById('logoutBtn');
   if (lo) lo.onclick = async () => { try{ if (window.FB) await FB.logout(); }catch(e){} go('#/'); };
+  const pf = document.getElementById('profForm');
+  if (pf) pf.onsubmit = async e => {
+    e.preventDefault();
+    const name = document.getElementById('pfName').value.trim(), mail = document.getElementById('pfMail').value.trim();
+    const m = document.getElementById('msg');
+    if (!name){ m.textContent = rv('nameReq'); return; }
+    try { await FB.saveProfile({ name, contactEmail: mail }); window.FBUSER.name = name; window.FBUSER.contactEmail = mail; updatePanelLabels(); m.textContent = rv('saved'); }
+    catch(err){ m.textContent = rv('saveFail'); }
+  };
   const af = document.getElementById('avFile');
   if (af) af.onchange = async () => {
     const f = af.files && af.files[0]; if (!f) return;
@@ -994,6 +1011,11 @@ footer .socials svg{stroke:currentColor!important}
 .rv-form input{flex:1;min-width:0;padding:12px 14px;border-radius:10px;border:1px solid rgba(227,176,75,.4);background:#1a120b;color:var(--cream);font-size:15px}
 .rv-form .btn{padding:12px 18px;white-space:nowrap}
 .rv-form.guest{justify-content:space-between;flex-wrap:wrap}
+.pf-label{display:block;font-size:12px;letter-spacing:1px;text-transform:uppercase;opacity:.9;margin-bottom:12px;color:var(--gold)}
+.pf-label input{display:block;width:100%;margin-top:6px;padding:12px 14px;border-radius:10px;border:1px solid rgba(227,176,75,.4);background:#1a120b;color:var(--cream);font-size:15px;text-transform:none;letter-spacing:0}
+.pf-login{padding:10px 14px;margin-bottom:12px;border-radius:12px;border:1px solid rgba(227,176,75,.2);opacity:.85;font-size:14px;word-break:break-all}
+.pf-login small{display:block;opacity:.65;font-size:11px;letter-spacing:1px;text-transform:uppercase}
+.rv-more{align-self:center;margin-top:6px}
 </style>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
@@ -1015,19 +1037,20 @@ try {
     login: () => signInWithPopup(auth, provider),
     logout: () => signOut(auth),
     saveAvatar: dataUrl => setDoc(doc(db, 'users', auth.currentUser.uid), { avatar: dataUrl, name: auth.currentUser.displayName || '' }, { merge: true }),
+    saveProfile: ({ name, contactEmail }) => setDoc(doc(db, 'users', auth.currentUser.uid), { name, contactEmail }, { merge: true }),
     addReview: text => {
       const u = auth.currentUser, fu = window.FBUSER || {};
-      return addDoc(collection(db, 'reviews'), { uid: u.uid, name: u.displayName || u.email || '', photo: u.photoURL || '', avatar: fu.avatar || '', text, createdAt: serverTimestamp() });
+      return addDoc(collection(db, 'reviews'), { uid: u.uid, name: fu.name || u.displayName || u.email || '', photo: u.photoURL || '', avatar: fu.avatar || '', text, createdAt: serverTimestamp() });
     },
-    listen: (ok, err) => onSnapshot(query(collection(db, 'reviews'), orderBy('createdAt', 'desc'), limit(100)),
+    listen: (ok, err, n) => onSnapshot(query(collection(db, 'reviews'), orderBy('createdAt', 'desc'), limit(n || 20)),
       snap => ok(snap.docs.map(d => ({ id: d.id, ...d.data() }))), err)
   };
   onAuthStateChanged(auth, async u => {
     if (!u) { window.FBUSER = null; }
     else {
-      let avatar = '';
-      try { const sn = await getDoc(doc(db, 'users', u.uid)); if (sn.exists() && sn.data().avatar) avatar = sn.data().avatar; } catch (e) {}
-      window.FBUSER = { uid: u.uid, name: u.displayName || u.email || '', email: u.email || '', photo: u.photoURL || '', avatar };
+      let avatar = '', nm = '', ce = '';
+      try { const sn = await getDoc(doc(db, 'users', u.uid)); if (sn.exists()) { const d = sn.data(); avatar = d.avatar || ''; nm = d.name || ''; ce = d.contactEmail || ''; } } catch (e) {}
+      window.FBUSER = { uid: u.uid, name: nm || u.displayName || u.email || '', email: u.email || '', contactEmail: ce, photo: u.photoURL || '', avatar };
     }
     window.dispatchEvent(new Event('fb-user'));
   });
