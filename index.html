@@ -860,6 +860,7 @@ document.getElementById('miAbout').textContent = lang === 'en' ? 'About us' : 'Ð
 document.getElementById('miAbout').onclick = () => { togglePanel(false); go('#/', 'why'); };
 
 function togglePanel(open){
+  if (open){ const tb = document.querySelector('.topbar'), y = tb ? Math.round(tb.getBoundingClientRect().bottom) : 62; panel.style.top = y + 'px'; panel.style.maxHeight = 'calc(100vh - ' + y + 'px)'; }
   panel.classList.toggle('open', open); overlay.classList.toggle('show', open);
   document.getElementById('menuBtn').classList.toggle('x', open);
   if (!open){ document.getElementById('langList').classList.remove('open'); document.getElementById('langChev').classList.remove('up'); }
