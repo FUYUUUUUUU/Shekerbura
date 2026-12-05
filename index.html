@@ -67,7 +67,7 @@
   .panel .item:hover{background:var(--copper);color:var(--black)}
   .panel .item.primary{background:linear-gradient(135deg,var(--copper),var(--gold));color:var(--black);font-weight:bold;border:none}
   .lang-list{max-height:0;overflow:hidden;transition:max-height .35s ease}
-  .lang-list.open{max-height:140px}
+  .lang-list.open{max-height:220px;padding-bottom:14px}
   .lang-list button{display:flex;justify-content:space-between;width:100%;padding:12px 16px;margin-bottom:8px;border-radius:10px;
     border:1px solid rgba(227,176,75,.2);background:rgba(227,176,75,.06);color:var(--cream);font-size:16px;cursor:pointer}
   .lang-list button.active{border-color:var(--gold);color:var(--gold)}
@@ -641,7 +641,7 @@ function footerHTML(){
     <div class="contacts reveal">
       <a href="tel:+994704393737">📞 +994 70 439 37 37</a>
       <a href="mailto:sekerbura01@gmail.com">✉️ sekerbura01@gmail.com</a>
-      <a href="https://maps.app.goo.gl/emDxU4kifAjPVRsm7?g_st=ac" target="_blank" rel="noopener">📍 ${t('addr')} · ${t('route')}</a>
+      <a href="https://maps.app.goo.gl/emDxU4kifAjPVRsm7?g_st=ac" target="_blank" rel="noopener">📍 ${t('addr')}</a>
     </div>
     <div class="hours reveal"><b>${t('hoursT')}</b>${t('hours')}</div>
     <div class="socials reveal">
@@ -1049,7 +1049,7 @@ footer h2,footer .contacts a,footer .hours,footer .hours b,footer small{color:#3
 footer .socials a{color:#321b05!important;border-color:#321b05!important;background:rgba(255,248,226,.45)!important}
 footer .socials svg{stroke:currentColor!important}
 /* Slower scroll reveal for category cards and content */
-.reveal{transition:opacity 2.25s cubic-bezier(.22,.61,.36,1),transform 2.25s cubic-bezier(.22,.61,.36,1)!important;transition-delay:calc(var(--d,0s) + .08s)!important}
+.reveal{transition:opacity 1.9s cubic-bezier(.22,.61,.36,1),transform 1.9s cubic-bezier(.22,.61,.36,1)!important;transition-delay:calc(var(--d,0s) + .08s)!important}
 </style>
 
 <style>
