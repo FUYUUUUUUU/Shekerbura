@@ -303,6 +303,123 @@ main#view{padding-top:106px!important}
  .hero .btn{margin-top:10px}
 }
 
+
+/* ===== ShekerBura PDF-inspired redesign — Dec 2026 ===== */
+:root{
+  --black:#f7ead9; --dark:#f7ead9; --cream:#fff7ed;
+  --burgundy:#650d20; --copper:#b88b45; --gold:#d8b66b;
+  --grad:linear-gradient(135deg,#650d20,#7a1429);
+}
+html{background:#f7ead9}
+body{background:#f7ead9;color:#45101b;font-family:Arial,Helvetica,sans-serif}
+main{padding-top:126px}
+.subbar{top:0;height:30px;justify-content:center;background:#650d20;color:#e8cf9a;border:0;
+  font-size:11px;letter-spacing:3px;text-transform:uppercase}
+.subbar .crumbs,.subbar .quick{display:none}
+.subbar:before{content:"КАЖДЫЙ ДЕНЬ 10:00 — 19:00  ·  БАКУ"}
+.topbar{top:38px;left:3%;right:3%;height:72px;padding:0 18px;border:1px solid #d8b66b;
+  border-radius:48px;background:#650d20;box-shadow:0 10px 28px rgba(65,16,27,.16)}
+.menu-btn{background:transparent;border:1px solid #d8b66b;color:#e8cf9a;width:48px;height:48px}
+.menu-btn .d{background:#e8cf9a}
+.logo{height:52px;max-width:155px;object-fit:contain;background:#fff4e7;border-radius:36px;padding:5px 12px}
+.icon-btn{color:#f4dfb2}
+.icon-btn:hover{background:rgba(216,182,107,.18)}
+.badge{background:#d8b66b;color:#650d20}
+.panel{top:120px;background:#650d20;border-color:#d8b66b;color:#fff4e7}
+.panel .item{color:#fff4e7;border-color:rgba(216,182,107,.35)}
+.panel .item.primary{background:#d8b66b;color:#650d20}
+.lang-list button{color:#fff4e7}
+.hero{position:relative;isolation:isolate;min-height:calc(100vh - 110px);padding:58px 5vw 40px;
+  display:flex;align-items:center;justify-content:flex-start;gap:4vw;flex-wrap:wrap;
+  background:#f7ead9;color:#45101b}
+.hero-text{position:relative;z-index:2;max-width:700px;width:100%;margin:0 auto}
+.hero .eyebrow{color:#a17b3c;letter-spacing:5px;font-size:13px;font-weight:700}
+.hero h1{font-family:Georgia,'Times New Roman',serif;font-size:clamp(42px,8vw,72px);
+  line-height:1.12;color:#510d20;-webkit-text-fill-color:#510d20;margin:18px 0}
+.hero p{font-size:clamp(16px,2vw,20px);color:#552c2c;max-width:650px;line-height:1.8}
+.hero .btn,.btn{background:#650d20;color:#f5d99a;border:1px solid #d8b66b;
+  border-radius:48px;padding:16px 30px;letter-spacing:2px;text-transform:uppercase;box-shadow:none}
+.hero .btn:hover,.btn:hover{background:#7b1730;color:#fff2d8;box-shadow:0 8px 24px rgba(101,13,32,.15)}
+.hero-bg{position:relative;inset:auto;z-index:1;width:min(100%,720px);height:420px;margin:12px auto 0;
+  background-size:cover;background-position:center;border-radius:180px 180px 8px 8px;
+  border:1px solid #d8b66b;box-shadow:0 12px 34px rgba(65,16,27,.1)}
+.sections{padding:78px 20px 72px;background:#f7ead9;color:#45101b}
+.title{margin-bottom:34px}
+.title h2{font-family:Georgia,'Times New Roman',serif;font-weight:400;color:#510d20;font-size:clamp(34px,6vw,50px)}
+.title>span{display:none}
+.sections .title:before{content:"РАЗДЕЛЫ";display:block;color:#a17b3c;letter-spacing:5px;font-size:12px;font-weight:bold;margin-bottom:8px}
+.grid{max-width:900px;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.cat{background:#650d20;border:1px solid #d8b66b;border-radius:150px 150px 4px 4px;overflow:hidden;box-shadow:0 8px 22px rgba(65,16,27,.06)}
+.cat:hover{transform:translateY(-3px);border-color:#a17b3c}
+.cat .photo{aspect-ratio:1/1;background:#f4e5d4;border-radius:50% 50% 0 0 / 32% 32% 0 0}
+.cat .photo img{object-fit:contain;padding:12px}
+.cat .info{text-align:center;padding:13px 8px 16px}
+.cat h3{font-size:clamp(13px,2.8vw,19px);letter-spacing:2px;color:#f3d99e;text-transform:uppercase}
+.cat p{display:none}
+.cat .open{color:#f3d99e}
+.why{padding:72px 22px 78px;background:#650d20;color:#fff4e7}
+.why .title h2{color:#fff0dc}
+.why .title:before{content:"О НАС";display:block;color:#d8b66b;letter-spacing:5px;font-size:12px;font-weight:bold;margin-bottom:8px}
+.why .title>span{display:none}
+.why-card{background:transparent;border:0;border-radius:0;border-bottom:1px solid rgba(216,182,107,.3);padding:18px 8px}
+.why-card .n{color:#d8b66b}
+.why-card h3,.why-card p{color:#fff0dc}
+footer{background:#f7ead9;color:#45101b;padding:64px 24px 28px;text-align:left}
+footer h2{font-family:Georgia,'Times New Roman',serif;color:#510d20;font-weight:400;font-size:36px}
+footer .contacts{font-size:17px;gap:14px}
+footer .contacts a{color:#45101b}
+footer .hours{color:#45101b}
+footer .hours b{color:#a17b3c}
+.socials{justify-content:flex-start}
+.socials a{color:#650d20;border-color:#d8b66b}
+footer small{background:#650d20;color:#e8cf9a;margin:30px -24px -28px;padding:20px 10px;text-align:center}
+.page{background:#f7ead9;color:#45101b}
+.page h1{color:#510d20}
+.page .lead{color:#704c48}
+.item-card,.cart-row{background:#fff5e9;border:1px solid #e1cda9;border-radius:26px;color:#510d20;box-shadow:0 6px 20px rgba(65,16,27,.04)}
+.item-card .photo{background:#f4e5d4;border-radius:50%;width:72%;aspect-ratio:1;margin:18px auto 8px;border:6px solid #650d20}
+.item-card .photo img{object-fit:contain;padding:8px}
+.item-card h3{color:#510d20;text-align:center;padding:12px 16px 22px;font-family:Georgia,'Times New Roman',serif;font-size:21px}
+.qty-btn.plus{background:#650d20;color:#f3d99e}
+.qty-btn.minus{background:#fff5e9;color:#650d20;border-color:#650d20}
+.qty-badge{background:#d8b66b;color:#650d20}
+.back{color:#650d20}
+.cart-row{background:#fff5e9;color:#510d20}
+.cart-row .nm{color:#510d20}
+.stepper button{border-color:#650d20;color:#650d20}
+.wa-bar{background:rgba(247,234,217,.96);border-color:#d8b66b}
+.wa-bar a{background:#650d20;color:#f3d99e;border-radius:40px;letter-spacing:1px}
+.fab{background:#650d20;color:#f3d99e}
+.account{background:#f7ead9}
+.form-box{background:#650d20;border-color:#d8b66b}
+input{background:#fff5e9;color:#510d20}
+@media(max-width:600px){
+  main{padding-top:120px}
+  .topbar{left:3%;right:3%;top:38px;height:68px;padding:0 12px;gap:7px}
+  .logo{height:48px;max-width:142px}
+  .hero{min-height:auto;padding:56px 22px 30px;display:block}
+  .hero-text{padding-top:10px}
+  .hero h1{font-size:clamp(40px,10vw,58px);margin:16px 0}
+  .hero p{font-size:16px;line-height:1.75}
+  .hero-bg{height:310px;width:100%;margin-top:26px;border-radius:150px 150px 5px 5px}
+  .sections{padding:62px 16px 58px}
+  .grid{gap:12px}
+  .cat{border-radius:100px 100px 4px 4px}
+  .cat .photo{aspect-ratio:1/1}
+  .cat .info{padding:11px 5px 13px}
+  .why{padding:58px 20px}
+  footer{padding:52px 22px 26px}
+  .items{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .item-card{border-radius:20px}
+  .item-card h3{font-size:16px;padding:10px 8px 18px;overflow-wrap:anywhere}
+  .item-card .photo{width:78%;margin:14px auto 6px}
+  .cart-row{gap:9px;padding:10px}
+  .cart-row .nm{font-size:14px;overflow-wrap:anywhere}
+  .stepper{gap:6px}
+  .stepper button{width:31px;height:31px}
+}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
 </style>
 </head>
 <body>
