@@ -552,6 +552,9 @@ const AZMAP = {
 Object.assign(TXT.ru,{fav:'Любимые',favLead:'Сладости, которые вам понравились. Сохраняются на этом устройстве.',favEmpty:'Пока пусто. Нажмите на сердечко у сладости, и она появится здесь.',toCartBtn:'В корзину',orderAllWa:'Заказать всё в WhatsApp',keepChoosing:'Продолжить выбор →',popular:'Популярное',favHello:'Здравствуйте! 🌸\nХочу заказать из любимых:',favAdd:'Добавлено ✓'});
 Object.assign(TXT.en,{fav:'Favorites',favLead:'Sweets you liked. Saved on this device.',favEmpty:'Nothing here yet. Tap the heart on a sweet and it will appear here.',toCartBtn:'Add to cart',orderAllWa:'Order all on WhatsApp',keepChoosing:'Keep choosing →',popular:'Popular',favHello:'Hello! 🌸\nI would like to order from my favorites:',favAdd:'Added ✓'});
 Object.assign(TXT.az,{fav:'Sevimlilər',favLead:'Bəyəndiyiniz şirniyyatlar. Bu cihazda saxlanılır.',favEmpty:'Hələ boşdur. Şirniyyatın üzərindəki ürəyə basın, burada görünəcək.',toCartBtn:'Səbətə',orderAllWa:'WhatsApp-da hamısını sifariş et',keepChoosing:'Seçməyə davam et →',popular:'Populyar',favHello:'Salam! 🌸\nSevimlilərimdən sifariş vermək istəyirəm:',favAdd:'Əlavə olundu ✓'});
+Object.assign(TXT.ru,{seal:'Сделано<br>с любовью<br>в Баку'});
+Object.assign(TXT.en,{seal:'Made<br>with love<br>in Baku'});
+Object.assign(TXT.az,{seal:'Bakıda<br>sevgi ilə<br>hazırlanıb'});
 const t = k => TXT[lang][k];
 const L = o => o[lang] || o.en || o.ru;
 
@@ -633,6 +636,7 @@ function homeView(){
       <a class="btn" data-scroll="categories">${t('explore')}</a>
     </div>
     <div class="hero-bg" aria-hidden="true"></div>
+    <div class="seal" aria-hidden="true">${t('seal')}</div>
   </header>
   <section class="sections" id="categories">
     <div class="title reveal"><h2>${t('sections')}</h2><span></span></div>
@@ -1331,6 +1335,9 @@ body{background:linear-gradient(rgba(247,234,219,.62),rgba(247,234,219,.62)),url
 .hero,.sections,.popular,.page,.account{background:transparent!important}
 .hero-bg{background-image:url('img/choco.webp')!important;background-size:cover!important;background-position:center!important}
 footer{background:rgba(251,241,230,.94)!important}
+
+.seal{position:absolute;left:30px;bottom:18px;z-index:3;width:96px;height:96px;border-radius:50%;background:#6b1020;border:1px solid #c9a15a;box-shadow:0 0 0 4px rgba(247,234,219,.85),0 8px 18px rgba(74,11,20,.35);display:flex;align-items:center;justify-content:center;text-align:center;color:#f1d79b;font-size:9.5px;letter-spacing:.14em;line-height:1.5;text-transform:uppercase;font-weight:600;font-family:Georgia,serif}
+@media(min-width:760px){.seal{left:calc(50% + 20px)}}
 </style>
 </body>
 </html>
