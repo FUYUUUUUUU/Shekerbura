@@ -635,8 +635,7 @@ function homeView(){
       <p>${t('sub')}</p>
       <a class="btn" data-scroll="categories">${t('explore')}</a>
     </div>
-    <div class="hero-bg" aria-hidden="true"></div>
-    <div class="seal" aria-hidden="true">${t('seal')}</div>
+    <div class="hero-bg" aria-hidden="true"><div class="seal">${t('seal')}</div></div>
   </header>
   <section class="sections" id="categories">
     <div class="title reveal"><h2>${t('sections')}</h2><span></span></div>
@@ -1348,6 +1347,8 @@ footer{background:rgba(251,241,230,.94)!important}
 footer{background:transparent!important;border-top:0!important}
 footer{background:rgba(247,234,219,.4)!important}
 footer .hours b{color:#7a5217!important}
+.hero .hero-bg{overflow:visible!important}
+.hero .hero-bg .seal{left:-42px!important;bottom:-40px!important}
 </style>
 </body>
 </html>
