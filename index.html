@@ -1360,5 +1360,31 @@ footer .hours b{color:#7a5217!important}
 .hero .hero-bg{overflow:visible!important}
 .hero .hero-bg .seal{left:-42px!important;bottom:-40px!important}
 </style>
+<script>
+/* Auto-fit: shrink long card titles so they never overflow the card */
+(function(){
+  var SEL='.cat h3, .item-card h3, .fav-row .nm, .cart-row .nm';
+  function widest(el){
+    var r=document.createRange(); r.selectNodeContents(el);
+    var m=0, rs=r.getClientRects(); for(var i=0;i<rs.length;i++) m=Math.max(m,rs[i].width); return m;
+  }
+  function fit(el){
+    el.style.removeProperty('font-size');
+    if(!el.clientWidth) return;
+    var cs=getComputedStyle(el), size=parseFloat(cs.fontSize), min=9;
+    var avail=el.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-10;
+    while(size>min && (widest(el)>avail || el.scrollWidth>el.clientWidth+1)){
+      size-=0.5; el.style.setProperty('font-size',size+'px','important');
+    }
+  }
+  var raf=0;
+  function run(){ cancelAnimationFrame(raf); raf=requestAnimationFrame(function(){ document.querySelectorAll(SEL).forEach(fit); }); }
+  var v=document.getElementById('view');
+  if(v) new MutationObserver(run).observe(v,{childList:true,subtree:true});
+  window.addEventListener('resize',run);
+  if(document.fonts&&document.fonts.ready) document.fonts.ready.then(run);
+  run();
+})();
+</script>
 </body>
 </html>
