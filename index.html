@@ -1371,6 +1371,11 @@ footer .hours b{color:#7a5217!important}
 .item-card .photo{width:calc(100% - 20px)!important;height:auto!important;aspect-ratio:4/3!important;border-radius:20px!important;margin-top:26px!important;padding:0!important}
 .item-card .photo img{inset:0!important;width:100%!important;height:100%!important;border-radius:20px!important;object-fit:cover!important}
 .propolis-item .photo,.item-card.propolis-item .photo{background:#6b1020!important}
+
+/* section cards: show the whole photo (4:3), no cropping */
+.cat .photo{height:auto!important;aspect-ratio:4/3!important}
+.cat .photo img{object-fit:cover!important;object-position:center!important}
+@media(max-width:759px){.cat{border-radius:70px 70px 0 0!important}}
 </style>
 <script>
 /* Auto-fit: shrink long card titles so they never overflow the card */
