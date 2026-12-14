@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Админ-панель — ShekerBura</title>
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" type="image/png" href="/favicon-192.png" sizes="192x192">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Georgia,'Times New Roman',serif;background:#f7eadb;color:#3b0a10;line-height:1.45}
+header{position:sticky;top:0;z-index:5;background:#6b1020;color:#f1d79b;padding:12px 16px;display:flex;align-items:center;gap:12px}
+header h1{font-size:18px;margin:0;flex:1;font-weight:600}
+header .who{font-size:12px;opacity:.85}
+button,.btn{font:inherit;cursor:pointer;border:0;border-radius:999px;padding:9px 16px;background:#6b1020;color:#f1d79b}
+button.ghost{background:transparent;border:1.5px solid #c9a15a;color:inherit;padding:7px 14px}
+button.danger{background:#a4262c;color:#fff}
+button.ok{background:#2f6b3a;color:#fff}
+button:disabled{opacity:.5;cursor:default}
+main{max-width:900px;margin:0 auto;padding:16px}
+.box{background:#fff8f0;border:1px solid #c9a15a;border-radius:16px;padding:16px;margin-bottom:14px}
+.center{max-width:420px;margin:80px auto;text-align:center}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.tabs button{background:#fff8f0;color:#6b1020;border:1.5px solid #c9a15a}
+.tabs button.on{background:#6b1020;color:#f1d79b}
+.row{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid rgba(201,161,90,.4)}
+.row:first-child{border-top:0}
+.row .grow{flex:1;min-width:0}
+.row img.av{width:44px;height:44px;border-radius:50%;object-fit:cover;background:#ddd;flex:none}
+.meta{font-size:12px;color:#7a4b3a}
+.tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;margin-left:6px}
+.tag.y{background:#d9efdc;color:#1f5a2a}.tag.n{background:#fde4c8;color:#8a4a00}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.acts button{padding:6px 12px;font-size:14px}
+p.txt{margin:4px 0;word-break:break-word}
+h2{font-size:17px;margin:18px 0 6px}
+.item{display:grid;grid-template-columns:56px 1fr;gap:10px;padding:12px 0;border-top:1px solid rgba(201,161,90,.4)}
+.item img{width:56px;height:56px;border-radius:10px;object-fit:cover;background:#eee}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.fields label{font-size:11px;color:#7a4b3a;display:block}
+input[type=text],input[type=number]{width:100%;font:inherit;font-size:15px;padding:7px 9px;border:1px solid #c9a15a;border-radius:8px;background:#fff}
+.hid{display:flex;align-items:center;gap:6px;font-size:14px}
+.bar{position:sticky;bottom:0;background:#f7eadb;padding:12px 0;display:flex;gap:10px;align-items:center}
+.msg{font-size:14px}
+.empty{padding:20px;text-align:center;color:#7a4b3a}
+</style>
+</head>
+<body>
+<div id="app"><div class="center"><p>Загрузка…</p></div></div>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getFirestore, collection, query, orderBy, limit, onSnapshot, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+const ADMIN_EMAIL = 'sekerbura01@gmail.com';
+const app = initializeApp({
+  apiKey: "AIzaSyDoa998oYWALeV3fUoD-_2fhD13ieZDmnc",
+  authDomain: "shekerbura.firebaseapp.com",
+  projectId: "shekerbura",
+  storageBucket: "shekerbura.firebasestorage.app",
+  messagingSenderId: "422903528105",
+  appId: "1:422903528105:web:f97812bbac0f85468847b8"
+});
+const auth = getAuth(app), db = getFirestore(app);
+const root = document.getElementById('app');
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = ts => { try { return ts.toDate().toLocaleString('ru-RU'); } catch (e) { return ''; } };
+let unsubReviews = null, tab = 'reviews', reviews = [];
+
+function screenLogin(msg) {
+  root.innerHTML = `<div class="center box"><h2 style="margin-top:0">Админ-панель ShekerBura</h2>
+    <p>Войдите аккаунтом администратора.</p>
+    <button id="login">Войти через Google</button>
+    <p class="msg" style="color:#a4262c">${esc(msg || '')}</p></div>`;
+  document.getElementById('login').onclick = async () => {
+    try { await signInWithPopup(auth, new GoogleAuthProvider()); }
+    catch (e) { screenLogin('Не удалось войти: ' + (e.code || e.message)); }
+  };
+}
+function screenDenied(u) {
+  root.innerHTML = `<div class="center box"><h2 style="margin-top:0">Нет доступа</h2>
+    <p>Аккаунт <b>${esc(u.email)}</b> не является администратором.</p>
+    <button id="out">Выйти</button></div>`;
+  document.getElementById('out').onclick = () => signOut(auth);
+}
+
+function shell(u) {
+  root.innerHTML = `<header><h1>Админ-панель</h1><span class="who">${esc(u.email)}</span>
+      <button class="ghost" id="out" style="color:#f1d79b">Выйти</button></header>
+    <main><div class="tabs">
+      <button data-t="reviews">Отзывы</button><button data-t="products">Товары и цены</button><button data-t="users">Пользователи</button>
+      <a class="btn ghost" href="/" style="margin-left:auto;text-decoration:none;background:#fff8f0;color:#6b1020">← На сайт</a></div>
+      <div id="pane"></div></main>`;
+  document.getElementById('out').onclick = () => signOut(auth);
+  root.querySelectorAll('[data-t]').forEach(b => b.onclick = () => show(b.dataset.t));
+  show(tab);
+}
+function show(t) {
+  tab = t;
+  root.querySelectorAll('[data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  if (unsubReviews) { unsubReviews(); unsubReviews = null; }
+  if (t === 'reviews') paneReviews(); else if (t === 'products') paneProducts(); else paneUsers();
+}
+
+/* ---------- Reviews ---------- */
+function paneReviews() {
+  const pane = document.getElementById('pane');
+  pane.innerHTML = '<div class="box"><div class="empty">Загрузка отзывов…</div></div>';
+  unsubReviews = onSnapshot(query(collection(db, 'reviews'), orderBy('createdAt', 'desc'), limit(300)), snap => {
+    reviews = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    const wait = reviews.filter(r => r.approved !== true).length;
+    pane.innerHTML = `<div class="box"><div class="meta" style="margin-bottom:6px">Всего: ${reviews.length} · ждут одобрения: ${wait}</div>` +
+      (reviews.length ? reviews.map(r => `<div class="row">
+        <img class="av" src="${esc(r.avatar || r.photo || '')}" alt="" onerror="this.style.visibility='hidden'">
+        <div class="grow"><b>${esc(r.name || 'Без имени')}</b>
+          <span class="tag ${r.approved === true ? 'y' : 'n'}">${r.approved === true ? 'показан' : 'ждёт одобрения'}</span>
+          <div class="meta">${esc(fmt(r.createdAt))}</div>
+          <p class="txt">${esc(r.text)}</p>
+          <div class="acts">
+            <button class="${r.approved === true ? 'ghost' : 'ok'}" data-ap="${r.id}">${r.approved === true ? 'Скрыть' : 'Одобрить'}</button>
+            <button class="danger" data-del="${r.id}">Удалить</button></div></div></div>`).join('')
+        : '<div class="empty">Отзывов пока нет</div>') + '</div>';
+    pane.querySelectorAll('[data-ap]').forEach(b => b.onclick = async () => {
+      const r = reviews.find(x => x.id === b.dataset.ap);
+      b.disabled = true;
+      try { await updateDoc(doc(db, 'reviews', r.id), { approved: r.approved !== true }); } catch (e) { alert('Ошибка: ' + (e.code || e.message)); b.disabled = false; }
+    });
+    pane.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
+      if (!confirm('Удалить этот отзыв навсегда?')) return;
+      b.disabled = true;
+      try { await deleteDoc(doc(db, 'reviews', b.dataset.del)); } catch (e) { alert('Ошибка: ' + (e.code || e.message)); b.disabled = false; }
+    });
+  }, e => { pane.innerHTML = `<div class="box"><div class="empty">Нет доступа к отзывам (${esc(e.code || e.message)}). Проверьте правила Firestore.</div></div>`; });
+}
+
+/* ---------- Users ---------- */
+async function paneUsers() {
+  const pane = document.getElementById('pane');
+  pane.innerHTML = '<div class="box"><div class="empty">Загрузка…</div></div>';
+  try {
+    const snap = await getDocs(collection(db, 'users'));
+    const list = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+      .sort((a, b) => ((b.lastLogin && b.lastLogin.seconds) || 0) - ((a.lastLogin && a.lastLogin.seconds) || 0));
+    pane.innerHTML = `<div class="box"><div class="meta" style="margin-bottom:6px">Пользователей: ${list.length}. Почта и дата входа появляются у человека после его следующего входа на сайт.</div>` +
+      (list.length ? list.map(u => `<div class="row">
+        <img class="av" src="${esc(u.avatar || u.photo || '')}" alt="" onerror="this.style.visibility='hidden'">
+        <div class="grow"><b>${esc(u.name || 'Без имени')}</b>
+          <div class="meta">${esc(u.email || 'почта пока неизвестна')}${u.lastLogin ? ' · вход: ' + esc(fmt(u.lastLogin)) : ''}</div></div></div>`).join('')
+        : '<div class="empty">Пока никого</div>') + '</div>';
+  } catch (e) {
+    pane.innerHTML = `<div class="box"><div class="empty">Нет доступа к списку (${esc(e.code || e.message)}). Проверьте правила Firestore.</div></div>`;
+  }
+}
+
+/* ---------- Products ---------- */
+async function loadCats() {
+  const txt = await (await fetch('/index.html', { cache: 'no-store' })).text();
+  const m = txt.match(/const CATS = (\[[\s\S]*?\n\]);/);
+  if (!m) throw new Error('Не удалось прочитать каталог');
+  return new Function('return ' + m[1])();
+}
+async function paneProducts() {
+  const pane = document.getElementById('pane');
+  pane.innerHTML = '<div class="box"><div class="empty">Загрузка каталога…</div></div>';
+  let cats, ovr = {};
+  try {
+    cats = await loadCats();
+    const sn = await getDoc(doc(db, 'catalog', 'overrides'));
+    if (sn.exists()) ovr = sn.data().items || {};
+  } catch (e) { pane.innerHTML = `<div class="box"><div class="empty">Ошибка: ${esc(e.code || e.message)}</div></div>`; return; }
+  const defaults = {};
+  pane.innerHTML = `<div class="box"><div class="meta">Цена в манатах (₼). Пустая цена — цена на сайте не показывается. «Скрыть» убирает товар с сайта. Пустое название — остаётся стандартное.</div>` +
+    cats.map(c => `<h2>${esc(c.name.ru)}</h2>` + c.items.map(it => {
+      defaults[it.id] = it.name;
+      const o = ovr[it.id] || {}, n = o.name || {};
+      return `<div class="item" data-id="${esc(it.id)}">
+        <img src="/img/${esc(it.id)}.webp" alt="" onerror="this.style.visibility='hidden'">
+        <div><div class="fields">
+          <div><label>Название (рус)</label><input type="text" data-f="ru" value="${esc(n.ru || '')}" placeholder="${esc(it.name.ru)}"></div>
+          <div><label>Name (English)</label><input type="text" data-f="en" value="${esc(n.en || '')}" placeholder="${esc(it.name.en)}"></div>
+          <div><label>Ad (Azərbaycan)</label><input type="text" data-f="az" value="${esc(n.az || '')}" placeholder="как в оригинале"></div>
+          <div><label>Цена, ₼</label><input type="number" min="0" step="0.1" data-f="price" value="${o.price > 0 ? esc(o.price) : ''}"></div></div>
+          <label class="hid"><input type="checkbox" data-f="hidden" ${o.hidden ? 'checked' : ''}> Скрыть с сайта</label></div></div>`;
+    }).join('')).join('') +
+    `<div class="bar"><button id="save">Сохранить изменения</button><span class="msg" id="smsg"></span></div></div>`;
+  document.getElementById('save').onclick = async () => {
+    const items = {};
+    pane.querySelectorAll('.item').forEach(el => {
+      const id = el.dataset.id, g = f => el.querySelector(`[data-f="${f}"]`);
+      const e = {}, name = {};
+      ['ru', 'en', 'az'].forEach(l => { const v = g(l).value.trim(); if (v) name[l] = v; });
+      if (Object.keys(name).length) e.name = name;
+      const p = parseFloat(g('price').value.replace(',', '.'));
+      if (p > 0) e.price = Math.round(p * 100) / 100;
+      if (g('hidden').checked) e.hidden = true;
+      if (Object.keys(e).length) items[id] = e;
+    });
+    const msg = document.getElementById('smsg'), btn = document.getElementById('save');
+    btn.disabled = true; msg.textContent = 'Сохраняю…'; msg.style.color = '';
+    try {
+      await setDoc(doc(db, 'catalog', 'overrides'), { items, updatedAt: serverTimestamp() });
+      msg.textContent = 'Сохранено ✔ На сайте изменения появятся после обновления страницы.'; msg.style.color = '#2f6b3a';
+    } catch (e) { msg.textContent = 'Ошибка: ' + (e.code || e.message); msg.style.color = '#a4262c'; }
+    btn.disabled = false;
+  };
+}
+
+onAuthStateChanged(auth, u => {
+  if (unsubReviews) { unsubReviews(); unsubReviews = null; }
+  if (!u) return screenLogin();
+  if (u.email !== ADMIN_EMAIL || !u.emailVerified) return screenDenied(u);
+  shell(u);
+});
+</script>
+</body>
+</html>

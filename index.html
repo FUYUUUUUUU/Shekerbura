@@ -653,7 +653,7 @@ function homeView(){
   </section>
   <section class="popular" id="popular">
     <div class="title reveal"><h2>${t('popular')}</h2><span></span></div>
-    <div class="items">${POPULAR.filter(id => ALL[id]).map((id,i) => itemCardHTML(ALL[id],i)).join('')}</div>
+    <div class="items">${POPULAR.filter(id => ALL[id] && !ALL[id].hidden).map((id,i) => itemCardHTML(ALL[id],i)).join('')}</div>
   </section>
   <section class="why" id="why">
     <div class="title reveal"><h2>${t('why')}</h2><span></span></div>
@@ -686,6 +686,7 @@ function itemCardHTML(it,i){
     <button class="fav-btn" data-fav="${it.id}" aria-label="${t('fav')}"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg></button>
     ${photoHTML(it.id, it.emoji, it.id === 'propolis' ? 'propolis-photo' : '')}
     <h3>${L(it.name)}</h3>
+    ${it.price ? `<div class="price">${it.price} ₼</div>` : ''}
     <div class="ctl"><button class="qty-btn minus" data-minus="${it.id}" aria-label="−">−</button><span class="qty-badge hidden" data-q="${it.id}">0</span><button class="qty-btn plus" data-plus="${it.id}" aria-label="+">+</button></div>
   </div>`;
 }
@@ -708,7 +709,7 @@ function favView(){
 function catView(id){
   const c = CATS.find(x => x.id === id);
   if (!c) return homeView();
-  const cards = c.items.map((it,i) => itemCardHTML(it,i)).join('');
+  const cards = c.items.filter(it => !it.hidden).map((it,i) => itemCardHTML(it,i)).join('');
   return `<section class="page"><div class="wrap">
     <a class="back" data-route="#/">${t('home')}</a>
     <h1 class="reveal">${L(c.name)}</h1>
@@ -781,6 +782,7 @@ function profileView(){
       <button class="btn" style="width:100%;margin-top:6px" type="submit">${rv('save')}</button>
     </form>
     <div class="msg" id="msg"></div>
+    ${u.email === 'sekerbura01@gmail.com' ? `<a class="btn" style="display:block;text-align:center;width:100%;margin-top:10px" href="/admin/">Админ-панель</a>` : ''}
     <button class="btn" style="width:100%;margin-top:10px;background:transparent;border:1.5px solid var(--copper);color:var(--cream)" id="logoutBtn">${t('logout')}</button>
     <a class="back" style="display:block;text-align:center;margin-top:16px" data-route="#/">${t('home')}</a>
   </div></section>`;
@@ -880,6 +882,22 @@ function go(hash, scrollId){
 }
 window.addEventListener('hashchange', route);
 function rerender(){ const y = window.scrollY; route(); window.scrollTo({top:y,behavior:'instant'}); }
+/* ===== admin catalog overrides (prices, hidden items, renamed items) ===== */
+function applyCatalog(data){
+  const o = (data && data.items) || {};
+  Object.keys(ALL).forEach(id => {
+    const it = ALL[id], x = o[id] || {};
+    it.price = x.price > 0 ? x.price : 0;
+    it.hidden = !!x.hidden;
+    if (x.name) ['ru','en','az'].forEach(l => { if (x.name[l]) it.name[l] = x.name[l]; });
+  });
+}
+async function loadCatalog(){
+  try { if (window.FB && FB.getCatalog){ applyCatalog(await FB.getCatalog()); rerender(); } } catch(e){}
+}
+window.addEventListener('fb-ready', loadCatalog);
+if (window.FB) loadCatalog();
+
 function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
 /* ================= CART ================= */
@@ -1177,6 +1195,7 @@ try {
       const u = auth.currentUser, fu = window.FBUSER || {};
       return addDoc(collection(db, 'reviews'), { approved: false, uid: u.uid, name: fu.name || u.displayName || u.email || '', photo: u.photoURL || '', avatar: fu.avatar || '', text, createdAt: serverTimestamp() });
     },
+    getCatalog: async () => { const sn = await getDoc(doc(db, 'catalog', 'overrides')); return sn.exists() ? sn.data() : null; },
     listen: (ok, err, n) => onSnapshot(query(collection(db, 'reviews'), orderBy('createdAt', 'desc'), limit(n || 20)),
       snap => ok(snap.docs.map(d => ({ id: d.id, ...d.data() }))), err)
   };
@@ -1185,6 +1204,7 @@ try {
     else {
       let avatar = '', nm = '', ce = '';
       try { const sn = await getDoc(doc(db, 'users', u.uid)); if (sn.exists()) { const d = sn.data(); avatar = d.avatar || ''; nm = d.name || ''; ce = d.contactEmail || ''; } } catch (e) {}
+      try { await setDoc(doc(db, 'users', u.uid), { email: u.email || '', photo: u.photoURL || '', lastLogin: serverTimestamp() }, { merge: true }); } catch (e) {}
       window.FBUSER = { uid: u.uid, name: nm || u.displayName || u.email || '', email: u.email || '', contactEmail: ce, photo: u.photoURL || '', avatar };
     }
     window.dispatchEvent(new Event('fb-user'));
@@ -1376,6 +1396,8 @@ footer .hours b{color:#7a5217!important}
 .cat .photo{height:auto!important;aspect-ratio:4/3!important}
 .cat .photo img{object-fit:cover!important;object-position:center!important}
 @media(max-width:759px){.cat{border-radius:70px 70px 0 0!important}}
+
+.item-card .price{font-weight:700;color:#6b1020;font-size:15px;margin:2px 0 6px;text-align:center}
 </style>
 <script>
 /* Auto-fit: shrink long card titles so they never overflow the card */
