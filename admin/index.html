@@ -10,9 +10,18 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Georgia,'Times New Roman',serif;background:#f7eadb;color:#3b0a10;line-height:1.45}
-header{position:sticky;top:0;z-index:5;background:#6b1020;color:#f1d79b;padding:12px 16px;display:flex;align-items:center;gap:12px}
-header h1{font-size:18px;margin:0;flex:1;font-weight:600}
-header .who{font-size:12px;opacity:.85}
+header{position:sticky;top:0;z-index:5;background:#6b1020;color:#f1d79b;padding:10px 12px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px}
+header h1{font-size:18px;margin:0;font-weight:600;text-align:center;white-space:nowrap}
+.hl{display:flex;justify-content:flex-start;position:relative;min-width:0}
+.hr{display:flex;justify-content:flex-end}
+.pbtn{display:flex;align-items:center;gap:7px;max-width:100%;background:rgba(241,215,155,.12);border:1.5px solid #c9a15a;border-radius:999px;padding:3px 10px 3px 3px;color:#f1d79b}
+.pbtn img,.pbtn .ph{width:32px;height:32px;border-radius:50%;object-fit:cover;flex:none;background:#c9a15a;color:#6b1020;display:flex;align-items:center;justify-content:center;font-weight:700}
+.pbtn span.em{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.menu{position:absolute;top:44px;left:0;background:#fff8f0;color:#3b0a10;border:1px solid #c9a15a;border-radius:14px;padding:12px;min-width:220px;box-shadow:0 8px 24px rgba(0,0,0,.25);display:none}
+.menu.open{display:block}
+.menu .e{font-size:13px;word-break:break-all;margin-bottom:10px}
+.site{text-decoration:none;font-size:13px;padding:8px 12px;border:1.5px solid #c9a15a;border-radius:999px;color:#f1d79b;background:rgba(241,215,155,.12);white-space:nowrap}
+@media(max-width:420px){header h1{font-size:15px}.pbtn span.em{max-width:84px}.site{font-size:12px;padding:7px 9px}}
 button,.btn{font:inherit;cursor:pointer;border:0;border-radius:999px;padding:9px 16px;background:#6b1020;color:#f1d79b}
 button.ghost{background:transparent;border:1.5px solid #c9a15a;color:inherit;padding:7px 14px}
 button.danger{background:#a4262c;color:#fff}
@@ -86,12 +95,17 @@ function screenDenied(u) {
 }
 
 function shell(u) {
-  root.innerHTML = `<header><h1>Админ-панель</h1><span class="who">${esc(u.email)}</span>
-      <button class="ghost" id="out" style="color:#f1d79b">Выйти</button></header>
+  root.innerHTML = `<header>
+      <div class="hl"><button class="pbtn" id="pbtn" aria-label="Профиль">${u.photoURL ? `<img src="${esc(u.photoURL)}" alt="" referrerpolicy="no-referrer">` : `<span class="ph">${esc((u.email || '?')[0].toUpperCase())}</span>`}<span class="em">${esc(u.email)}</span></button>
+        <div class="menu" id="pmenu"><div class="e">${esc(u.email)}</div><button id="out">Выйти</button></div></div>
+      <h1>Админ-панель</h1>
+      <div class="hr"><a class="site" href="/">← На сайт</a></div></header>
     <main><div class="tabs">
-      <button data-t="reviews">Отзывы</button><button data-t="products">Товары и цены</button><button data-t="users">Пользователи</button>
-      <a class="btn ghost" href="/" style="margin-left:auto;text-decoration:none;background:#fff8f0;color:#6b1020">← На сайт</a></div>
+      <button data-t="reviews">Отзывы</button><button data-t="products">Товары и цены</button><button data-t="users">Пользователи</button></div>
       <div id="pane"></div></main>`;
+  const pm = document.getElementById('pmenu');
+  document.getElementById('pbtn').onclick = e => { e.stopPropagation(); pm.classList.toggle('open'); };
+  document.addEventListener('click', () => pm.classList.remove('open'));
   document.getElementById('out').onclick = () => signOut(auth);
   root.querySelectorAll('[data-t]').forEach(b => b.onclick = () => show(b.dataset.t));
   show(tab);
