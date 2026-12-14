@@ -576,7 +576,8 @@ function currentUser(){ return window.FBUSER || null; }
 const IMG_ALIAS = {'sheker-hazelnut':'sheker-nuts','tea-bergamot':'tea-black'};
 const CAT_IMG = {lokum:'lokum-pomegranate', minilokum:'mini-pomegranate', pakhlava:'pakhlava-walnut', shekerbura:'sheker-nuts',
   saffron:'saffron', honey:'honey-flower', juice:'juice-orange', coffee:'coffee-latte', churchkhela:'churchkhela-nuts', tea:'tea-peach', propolis:'propolis'};
-function imgSrc(id){ id = IMG_ALIAS[id] || id; return 'img/' + id + '.webp'; }
+const CUSTOM_PHOTO = {};
+function imgSrc(id){ if (CUSTOM_PHOTO[id]) return CUSTOM_PHOTO[id]; id = IMG_ALIAS[id] || id; return 'img/' + id + '.webp'; }
 function photoHTML(id, emoji, cls){
   return `<div class="photo ${cls||''}">${emoji}<img src="${imgSrc(id)}" alt="" loading="lazy" onerror="this.remove()"></div>`;
 }
@@ -693,7 +694,7 @@ function itemCardHTML(it,i){
 }
 const POPULAR = ['pakhlava-hazelnut','sheker-nuts','lokum-strawberry','tea-royal'];
 function favView(){
-  const rows = favs.map(id => { const it = ALL[id]; return `
+  const rows = favs.filter(id => ALL[id]).map(id => { const it = ALL[id]; return `
     <div class="fav-row">
       <div class="thumb">${it.emoji}<img src="${imgSrc(id)}" alt="" onerror="this.remove()"></div>
       <div class="fav-mid"><div class="nm">${L(it.name)}</div><button class="tocart" data-fadd="${id}">${t('toCartBtn')}</button></div>
@@ -888,13 +889,40 @@ function applyCatalog(data){
   const o = (data && data.items) || {};
   Object.keys(ALL).forEach(id => {
     const it = ALL[id], x = o[id] || {};
+    if (it.custom) return;
     it.price = x.price > 0 ? x.price : 0;
     it.hidden = !!x.hidden;
     if (x.name) ['ru','en','az'].forEach(l => { if (x.name[l]) it.name[l] = x.name[l]; });
   });
 }
+function applyCustom(data){
+  // remove what was added earlier, then add again (safe to call many times)
+  for (let i = CATS.length - 1; i >= 0; i--) if (CATS[i].custom) CATS.splice(i, 1);
+  CATS.forEach(c => { for (let i = c.items.length - 1; i >= 0; i--) if (c.items[i].custom) c.items.splice(i, 1); });
+  Object.keys(ALL).forEach(id => { if (ALL[id].custom) delete ALL[id]; });
+  Object.keys(CUSTOM_PHOTO).forEach(k => delete CUSTOM_PHOTO[k]);
+  const nm = n => { n = n || {}; const ru = n.ru || n.en || n.az || ''; return {ru, en: n.en || ru, az: n.az || n.en || ru}; };
+  ((data && data.cats) || []).forEach(c => {
+    CATS.push({id: c.id, custom: true, emoji: c.emoji || '🍬', name: nm(c.name), fact: {ru:'', en:'', az:''}, items: []});
+    if (c.photo) CUSTOM_PHOTO['cat-' + c.id] = c.photo;
+  });
+  ((data && data.prods) || []).forEach(p => {
+    const cat = CATS.find(c => c.id === p.cat); if (!cat) return;
+    const it = {id: 'c-' + p.id, custom: true, emoji: p.emoji || '🍬', name: nm(p.name), price: p.price > 0 ? p.price : 0, hidden: !!p.hidden};
+    cat.items.push(it); ALL[it.id] = it;
+    if (p.photo) CUSTOM_PHOTO[it.id] = p.photo;
+  });
+  for (let i = favs.length - 1; i >= 0; i--) if (!ALL[favs[i]]) favs.splice(i, 1);
+}
 async function loadCatalog(){
-  try { if (window.FB && FB.getCatalog){ applyCatalog(await FB.getCatalog()); rerender(); } } catch(e){}
+  try {
+    if (window.FB && FB.getCatalog){
+      const [ovr, custom] = await Promise.all([FB.getCatalog(), FB.getCustom ? FB.getCustom().catch(() => null) : null]);
+      if (custom) applyCustom(custom);
+      applyCatalog(ovr);
+      rerender();
+    }
+  } catch(e){}
 }
 window.addEventListener('fb-ready', loadCatalog);
 if (window.FB) loadCatalog();
@@ -918,7 +946,7 @@ function refreshCart(){
 }
 function bump(){ fab.classList.remove('bump'); void fab.offsetWidth; fab.classList.add('bump'); }
 function addItem(id){ cart[id] = (cart[id]||0) + 1; save(); refreshCart(); bump(); }
-let favs = (lsGet('sb_fav', []) || []).filter(id => ALL[id]);
+let favs = (lsGet('sb_fav', []) || []).filter(id => ALL[id] || String(id).startsWith('c-'));
 function favSave(){ lsSet('sb_fav', favs); }
 function toggleFav(id){ const i = favs.indexOf(id); if (i >= 0) favs.splice(i,1); else favs.push(id); favSave(); refreshFav(); }
 function refreshFav(){
@@ -926,7 +954,7 @@ function refreshFav(){
   document.querySelectorAll('[data-fav]').forEach(el => el.classList.toggle('on', favs.includes(el.dataset.fav)));
 }
 function favWaLink(){
-  const lines = favs.map(id => `• ${L(ALL[id].name)}`).join('\n');
+  const lines = favs.filter(id => ALL[id]).map(id => `• ${L(ALL[id].name)}`).join('\n');
   return `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(t('favHello') + '\n' + lines + '\n\n' + t('waAsk'))}`;
 }
 function subItem(id){ if (!cart[id]) return; cart[id]--; if (cart[id] <= 0) delete cart[id]; save(); refreshCart(); }
@@ -1175,7 +1203,7 @@ button.av-big{background:none;border:0;padding:0;font:inherit}
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, collection, addDoc, query, orderBy, limit, onSnapshot, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getFirestore, collection, addDoc, getDocs, query, orderBy, limit, onSnapshot, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 const firebaseConfig = {
   apiKey: "AIzaSyDoa998oYWALeV3fUoD-_2fhD13ieZDmnc",
   authDomain: "shekerbura.firebaseapp.com",
@@ -1198,6 +1226,12 @@ try {
       return addDoc(collection(db, 'reviews'), { approved: false, uid: u.uid, name: fu.name || u.displayName || u.email || '', photo: u.photoURL || '', avatar: fu.avatar || '', text, createdAt: serverTimestamp() });
     },
     getCatalog: async () => { const sn = await getDoc(doc(db, 'catalog', 'overrides')); return sn.exists() ? sn.data() : null; },
+    getCustom: async () => {
+      const [c, p] = await Promise.all([getDocs(collection(db, 'categories')), getDocs(collection(db, 'products'))]);
+      const t = d => (d.createdAt && d.createdAt.seconds) || 0;
+      return { cats: c.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => t(a) - t(b)),
+               prods: p.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => t(a) - t(b)) };
+    },
     listen: (ok, err, n) => onSnapshot(query(collection(db, 'reviews'), orderBy('createdAt', 'desc'), limit(n || 20)),
       snap => ok(snap.docs.map(d => ({ id: d.id, ...d.data() }))), err)
   };

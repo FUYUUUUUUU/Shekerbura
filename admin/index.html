@@ -53,6 +53,10 @@ input[type=text],input[type=number]{width:100%;font:inherit;font-size:15px;paddi
 .bar{position:sticky;bottom:0;background:#f7eadb;padding:12px 0;display:flex;gap:10px;align-items:center}
 .msg{font-size:14px}
 .empty{padding:20px;text-align:center;color:#7a4b3a}
+.photo-prev{width:96px;height:72px;border-radius:10px;object-fit:cover;background:#eee;border:1px solid #c9a15a}
+.form{display:grid;gap:8px}
+select{width:100%;font:inherit;font-size:15px;padding:8px 9px;border:1px solid #c9a15a;border-radius:8px;background:#fff}
+.sub{font-size:16px;margin:0 0 8px}
 </style>
 </head>
 <body>
@@ -60,7 +64,7 @@ input[type=text],input[type=number]{width:100%;font:inherit;font-size:15px;paddi
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, collection, query, orderBy, limit, onSnapshot, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getFirestore, collection, query, orderBy, limit, onSnapshot, doc, getDoc, getDocs, addDoc, setDoc, updateDoc, deleteDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const ADMIN_EMAIL = 'sekerbura01@gmail.com';
 const app = initializeApp({
@@ -101,7 +105,7 @@ function shell(u) {
       <h1>Админ-панель</h1>
       <div class="hr"><a class="site" href="/">← На сайт</a></div></header>
     <main><div class="tabs">
-      <button data-t="reviews">Отзывы</button><button data-t="products">Товары и цены</button><button data-t="users">Пользователи</button></div>
+      <button data-t="reviews">Отзывы</button><button data-t="products">Товары и цены</button><button data-t="new">Новые разделы и товары</button><button data-t="users">Пользователи</button></div>
       <div id="pane"></div></main>`;
   const pm = document.getElementById('pmenu');
   document.getElementById('pbtn').onclick = e => { e.stopPropagation(); pm.classList.toggle('open'); };
@@ -114,7 +118,7 @@ function show(t) {
   tab = t;
   root.querySelectorAll('[data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === t));
   if (unsubReviews) { unsubReviews(); unsubReviews = null; }
-  if (t === 'reviews') paneReviews(); else if (t === 'products') paneProducts(); else paneUsers();
+  if (t === 'reviews') paneReviews(); else if (t === 'products') paneProducts(); else if (t === 'new') paneNew(); else paneUsers();
 }
 
 /* ---------- Reviews ---------- */
@@ -218,6 +222,113 @@ async function paneProducts() {
     } catch (e) { msg.textContent = 'Ошибка: ' + (e.code || e.message); msg.style.color = '#a4262c'; }
     btn.disabled = false;
   };
+}
+
+
+/* ---------- New sections and products ---------- */
+function readPhoto(file) {
+  return new Promise((resolve, reject) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      // crop to 4:3 from the center, then scale to 800x600
+      const W = 800, H = 600, ar = W / H;
+      let sw = img.width, sh = img.height;
+      if (sw / sh > ar) sw = sh * ar; else sh = sw / ar;
+      const sx = (img.width - sw) / 2, sy = (img.height - sh) / 2;
+      const c = document.createElement('canvas'); c.width = W; c.height = H;
+      c.getContext('2d').drawImage(img, sx, sy, sw, sh, 0, 0, W, H);
+      let q = 0.85, d = c.toDataURL('image/jpeg', q);
+      while (d.length > 240000 && q > 0.4) { q -= 0.1; d = c.toDataURL('image/jpeg', q); }
+      URL.revokeObjectURL(url); resolve(d);
+    };
+    img.onerror = () => reject(new Error('Не удалось открыть фото'));
+    img.src = url;
+  });
+}
+const nameFields = p => `<div class="fields">
+  <div><label>Название (рус)</label><input type="text" id="${p}ru" maxlength="80"></div>
+  <div><label>Name (English)</label><input type="text" id="${p}en" maxlength="80"></div>
+  <div><label>Ad (Azərbaycan)</label><input type="text" id="${p}az" maxlength="80"></div></div>`;
+const val = id => document.getElementById(id).value.trim();
+const names = p => { const n = {}; ['ru', 'en', 'az'].forEach(l => { const v = val(p + l); if (v) n[l] = v; }); return n; };
+
+async function paneNew() {
+  const pane = document.getElementById('pane');
+  pane.innerHTML = '<div class="box"><div class="empty">Загрузка…</div></div>';
+  let built, cats, prods;
+  try {
+    built = await loadCats();
+    const [c, p] = await Promise.all([getDocs(collection(db, 'categories')), getDocs(collection(db, 'products'))]);
+    const t = d => (d.createdAt && d.createdAt.seconds) || 0;
+    cats = c.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => t(a) - t(b));
+    prods = p.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => t(a) - t(b));
+  } catch (e) { pane.innerHTML = `<div class="box"><div class="empty">Ошибка: ${esc(e.code || e.message)}. Проверьте правила Firestore.</div></div>`; return; }
+  const allCats = [...built.map(c => ({ id: c.id, name: c.name.ru })), ...cats.map(c => ({ id: c.id, name: (c.name && (c.name.ru || c.name.en)) || c.id }))];
+  const catName = id => (allCats.find(c => c.id === id) || { name: id }).name;
+
+  pane.innerHTML = `
+  <div class="box"><h3 class="sub">Новый раздел (каталог)</h3><div class="form">
+    ${nameFields('c')}
+    <div><label class="meta">Фото раздела (лучше горизонтальное)</label><input type="file" id="cphoto" accept="image/*"></div>
+    <div class="bar" style="position:static;padding:0"><button id="cadd">Добавить раздел</button><span class="msg" id="cmsg"></span></div></div>
+    ${cats.length ? '<h2>Ваши разделы</h2>' + cats.map(c => `<div class="row">
+      <img class="photo-prev" src="${esc(c.photo || '')}" alt="" onerror="this.style.visibility='hidden'">
+      <div class="grow"><b>${esc((c.name && (c.name.ru || c.name.en)) || c.id)}</b>
+        <div class="meta">Товаров: ${prods.filter(p => p.cat === c.id).length}</div>
+        <div class="acts"><button class="danger" data-delcat="${c.id}">Удалить раздел</button></div></div></div>`).join('') : ''}
+  </div>
+
+  <div class="box"><h3 class="sub">Новый товар</h3><div class="form">
+    <div><label class="meta">Раздел</label><select id="pcat">${allCats.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}</select></div>
+    ${nameFields('p')}
+    <div class="fields"><div><label>Цена, ₼ (можно пусто)</label><input type="number" id="pprice" min="0" step="0.1"></div></div>
+    <div><label class="meta">Фото товара (лучше горизонтальное)</label><input type="file" id="pphoto" accept="image/*"></div>
+    <div class="bar" style="position:static;padding:0"><button id="padd">Добавить товар</button><span class="msg" id="pmsg"></span></div></div>
+    ${prods.length ? '<h2>Ваши товары</h2>' + prods.map(p => `<div class="item" data-pid="${p.id}">
+      <img class="photo-prev" style="width:56px;height:42px" src="${esc(p.photo || '')}" alt="" onerror="this.style.visibility='hidden'">
+      <div><b>${esc((p.name && (p.name.ru || p.name.en)) || p.id)}</b> <span class="meta">· ${esc(catName(p.cat))}</span>
+        <div class="fields" style="margin-top:6px"><div><label>Цена, ₼</label><input type="number" min="0" step="0.1" data-pf="price" value="${p.price > 0 ? esc(p.price) : ''}"></div>
+          <div><label class="hid" style="margin-top:20px"><input type="checkbox" data-pf="hidden" ${p.hidden ? 'checked' : ''}> Скрыть</label></div></div>
+        <div class="acts"><button class="ok" data-savep="${p.id}">Сохранить</button><button class="danger" data-delp="${p.id}">Удалить</button></div></div></div>`).join('') : ''}
+  </div>`;
+
+  const run = async (btn, msgId, fn) => {
+    const msg = document.getElementById(msgId);
+    btn.disabled = true; msg.style.color = ''; msg.textContent = 'Сохраняю…';
+    try { await fn(); msg.textContent = 'Готово ✔'; msg.style.color = '#2f6b3a'; setTimeout(paneNew, 600); }
+    catch (e) { msg.textContent = 'Ошибка: ' + (e.code || e.message); msg.style.color = '#a4262c'; btn.disabled = false; }
+  };
+  document.getElementById('cadd').onclick = e => run(e.target, 'cmsg', async () => {
+    const n = names('c'), f = document.getElementById('cphoto').files[0];
+    if (!n.ru && !n.en) throw new Error('Напишите название');
+    if (!f) throw new Error('Выберите фото');
+    await addDoc(collection(db, 'categories'), { name: n, emoji: '🍬', photo: await readPhoto(f), createdAt: serverTimestamp() });
+  });
+  document.getElementById('padd').onclick = e => run(e.target, 'pmsg', async () => {
+    const n = names('p'), f = document.getElementById('pphoto').files[0];
+    if (!n.ru && !n.en) throw new Error('Напишите название');
+    if (!f) throw new Error('Выберите фото');
+    const pr = parseFloat(val('pprice').replace(',', '.'));
+    await addDoc(collection(db, 'products'), { cat: val('pcat'), name: n, price: pr > 0 ? Math.round(pr * 100) / 100 : 0, hidden: false, photo: await readPhoto(f), createdAt: serverTimestamp() });
+  });
+  pane.querySelectorAll('[data-delcat]').forEach(b => b.onclick = async () => {
+    const id = b.dataset.delcat;
+    if (prods.some(p => p.cat === id)) return alert('Сначала удалите или перенесите товары этого раздела.');
+    if (!confirm('Удалить раздел?')) return;
+    try { await deleteDoc(doc(db, 'categories', id)); paneNew(); } catch (e) { alert('Ошибка: ' + (e.code || e.message)); }
+  });
+  pane.querySelectorAll('[data-delp]').forEach(b => b.onclick = async () => {
+    if (!confirm('Удалить товар навсегда?')) return;
+    try { await deleteDoc(doc(db, 'products', b.dataset.delp)); paneNew(); } catch (e) { alert('Ошибка: ' + (e.code || e.message)); }
+  });
+  pane.querySelectorAll('[data-savep]').forEach(b => b.onclick = async () => {
+    const el = pane.querySelector(`[data-pid="${b.dataset.savep}"]`);
+    const pr = parseFloat(el.querySelector('[data-pf="price"]').value.replace(',', '.'));
+    b.disabled = true;
+    try { await updateDoc(doc(db, 'products', b.dataset.savep), { price: pr > 0 ? Math.round(pr * 100) / 100 : 0, hidden: el.querySelector('[data-pf="hidden"]').checked }); b.textContent = 'Сохранено ✔'; }
+    catch (e) { alert('Ошибка: ' + (e.code || e.message)); }
+    b.disabled = false;
+  });
 }
 
 onAuthStateChanged(auth, u => {
