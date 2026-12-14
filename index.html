@@ -1366,6 +1366,11 @@ footer .hours b{color:#7a5217!important}
   .hero::after{height:250px!important;width:64px!important}
   .hero .hero-bg .seal{width:80px!important;height:80px!important;left:-30px!important;bottom:-26px!important}
 }
+
+/* catalog photos: show the whole picture (4:3), no cropping */
+.item-card .photo{width:calc(100% - 20px)!important;height:auto!important;aspect-ratio:4/3!important;border-radius:20px!important;margin-top:26px!important;padding:0!important}
+.item-card .photo img{inset:0!important;width:100%!important;height:100%!important;border-radius:20px!important;object-fit:cover!important}
+.propolis-item .photo,.item-card.propolis-item .photo{background:#6b1020!important}
 </style>
 <script>
 /* Auto-fit: shrink long card titles so they never overflow the card */
