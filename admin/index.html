@@ -374,7 +374,7 @@ function paneReviews() {
         <div class="grow"><b>${esc(r.name || t('noName'))}</b>
           <span class="tag ${r.approved === true ? 'y' : 'n'}">${r.approved === true ? t('shown') : t('waiting')}</span>
           <div class="meta">${esc(fmt(r.createdAt))}</div>
-          <p class="txt">${esc(r.text)}</p>
+          <p class="txt">${esc(r.text)}</p>${r.image ? `<img src="${esc(r.image)}" alt="" style="max-width:100%;max-height:260px;border-radius:8px;margin-top:6px">` : ''}
           <div class="acts">
             <button class="${r.approved === true ? 'ghost' : 'ok'}" data-ap="${r.id}">${r.approved === true ? t('hide') : t('approve')}</button>
             <button class="danger" data-del="${r.id}">${t('delete')}</button></div></div></div>`).join('')
