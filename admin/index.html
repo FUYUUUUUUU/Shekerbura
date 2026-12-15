@@ -72,6 +72,9 @@ select{width:100%;font:inherit;font-size:15px;padding:8px 9px;border:1px solid #
 .sheet .x{padding:4px 12px;font-size:22px;line-height:1}
 @keyframes up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
 @keyframes fade{from{opacity:0}to{opacity:1}}
+.lang{display:flex;margin-left:auto;border:1.5px solid #c9a15a;border-radius:10px;overflow:hidden;align-self:center}
+.tabs .lang button,.lang button{border:0;border-radius:0;background:#fff8f0;color:#6b1020;padding:7px 10px;font-size:13px;font-weight:700}
+.tabs .lang button.on,.lang button.on{background:#6b1020;color:#f1d79b}
 </style>
 </head>
 <body>
@@ -93,34 +96,256 @@ const app = initializeApp({
 const auth = getAuth(app), db = getFirestore(app);
 const root = document.getElementById('app');
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fmt = ts => { try { return ts.toDate().toLocaleString('ru-RU'); } catch (e) { return ''; } };
+const fmt = ts => { try { return ts.toDate().toLocaleString(LOC[LANG]); } catch (e) { return ''; } };
 let unsubReviews = null, tab = 'reviews', reviews = [];
+const T = {
+ "ru": {
+  "title": "Админ-панель — ShekerBura",
+  "loading": "Загрузка…",
+  "loginTitle": "Админ-панель ShekerBura",
+  "loginHint": "Войдите аккаунтом администратора.",
+  "loginBtn": "Войти через Google",
+  "loginFail": "Не удалось войти: ",
+  "noAccess": "Нет доступа",
+  "notAdminA": "Аккаунт ",
+  "notAdminB": " не является администратором.",
+  "logout": "Выйти",
+  "profile": "Профиль",
+  "panel": "Админ-панель",
+  "toSite": "← На сайт",
+  "tabReviews": "Отзывы",
+  "tabProducts": "Товары и цены",
+  "tabUsers": "Пользователи",
+  "revLoading": "Загрузка отзывов…",
+  "revTotal": "Всего: {0} · ждут одобрения: {1}",
+  "noName": "Без имени",
+  "shown": "показан",
+  "waiting": "ждёт одобрения",
+  "hide": "Скрыть",
+  "approve": "Одобрить",
+  "delete": "Удалить",
+  "noReviews": "Отзывов пока нет",
+  "error": "Ошибка: ",
+  "delReview": "Удалить этот отзыв навсегда?",
+  "revDenied": "Нет доступа к отзывам ({0}). Проверьте правила Firestore.",
+  "usersCount": "Пользователей: {0}. Почта и дата входа появляются у человека после его следующего входа на сайт.",
+  "noEmail": "почта пока неизвестна",
+  "login": " · вход: ",
+  "nobody": "Пока никого",
+  "usersDenied": "Нет доступа к списку ({0}). Проверьте правила Firestore.",
+  "catReadFail": "Не удалось прочитать каталог",
+  "catLoading": "Загрузка каталога…",
+  "priceHint": "Цена в манатах (₼). Пустая цена — цена на сайте не показывается. «Скрыть» убирает товар с сайта. Пустое название — остаётся стандартное.",
+  "nameRu": "Название (рус)",
+  "nameEn": "Name (English)",
+  "nameAz": "Ad (Azərbaycan)",
+  "asOrig": "как в оригинале",
+  "price": "Цена, ₼",
+  "hideSite": "Скрыть с сайта",
+  "saveAll": "Сохранить изменения",
+  "newProduct": "Создать товар",
+  "newSection": "Создать раздел",
+  "add": "Добавить",
+  "saving": "Сохраняю…",
+  "savedSite": "Сохранено ✔ На сайте изменения появятся после обновления страницы.",
+  "photoFail": "Не удалось открыть фото",
+  "yourSections": "Ваши разделы",
+  "prodCount": "Товаров: {0}",
+  "delSection": "Удалить раздел",
+  "yourProducts": "Ваши товары",
+  "save": "Сохранить",
+  "saved": "Сохранено ✔",
+  "delFirst": "Сначала удалите товары этого раздела.",
+  "delSectionQ": "Удалить раздел?",
+  "delProductQ": "Удалить товар навсегда?",
+  "newSectionT": "Новый раздел",
+  "newProductT": "Новый товар",
+  "close": "Закрыть",
+  "section": "Раздел",
+  "priceOpt": "Цена, ₼ (можно пусто)",
+  "photoLbl": "Фото (лучше горизонтальное)",
+  "enterName": "Напишите название",
+  "pickPhoto": "Выберите фото"
+ },
+ "en": {
+  "title": "Admin panel — ShekerBura",
+  "loading": "Loading…",
+  "loginTitle": "ShekerBura admin panel",
+  "loginHint": "Sign in with the administrator account.",
+  "loginBtn": "Sign in with Google",
+  "loginFail": "Sign-in failed: ",
+  "noAccess": "No access",
+  "notAdminA": "Account ",
+  "notAdminB": " is not an administrator.",
+  "logout": "Sign out",
+  "profile": "Profile",
+  "panel": "Admin panel",
+  "toSite": "← To site",
+  "tabReviews": "Reviews",
+  "tabProducts": "Products & prices",
+  "tabUsers": "Users",
+  "revLoading": "Loading reviews…",
+  "revTotal": "Total: {0} · awaiting approval: {1}",
+  "noName": "No name",
+  "shown": "visible",
+  "waiting": "awaiting approval",
+  "hide": "Hide",
+  "approve": "Approve",
+  "delete": "Delete",
+  "noReviews": "No reviews yet",
+  "error": "Error: ",
+  "delReview": "Delete this review permanently?",
+  "revDenied": "No access to reviews ({0}). Check the Firestore rules.",
+  "usersCount": "Users: {0}. Email and sign-in date appear after the person signs in to the site again.",
+  "noEmail": "email not known yet",
+  "login": " · signed in: ",
+  "nobody": "Nobody yet",
+  "usersDenied": "No access to the list ({0}). Check the Firestore rules.",
+  "catReadFail": "Could not read the catalog",
+  "catLoading": "Loading catalog…",
+  "priceHint": "Price in manats (₼). An empty price means no price is shown on the site. “Hide” removes the product from the site. An empty name keeps the default.",
+  "nameRu": "Name (Russian)",
+  "nameEn": "Name (English)",
+  "nameAz": "Name (Azerbaijani)",
+  "asOrig": "as in the original",
+  "price": "Price, ₼",
+  "hideSite": "Hide from site",
+  "saveAll": "Save changes",
+  "newProduct": "Create product",
+  "newSection": "Create section",
+  "add": "Add",
+  "saving": "Saving…",
+  "savedSite": "Saved ✔ Changes will appear on the site after the page is refreshed.",
+  "photoFail": "Could not open the photo",
+  "yourSections": "Your sections",
+  "prodCount": "Products: {0}",
+  "delSection": "Delete section",
+  "yourProducts": "Your products",
+  "save": "Save",
+  "saved": "Saved ✔",
+  "delFirst": "Delete this section’s products first.",
+  "delSectionQ": "Delete the section?",
+  "delProductQ": "Delete the product permanently?",
+  "newSectionT": "New section",
+  "newProductT": "New product",
+  "close": "Close",
+  "section": "Section",
+  "priceOpt": "Price, ₼ (optional)",
+  "photoLbl": "Photo (landscape works best)",
+  "enterName": "Enter a name",
+  "pickPhoto": "Choose a photo"
+ },
+ "az": {
+  "title": "Admin paneli — ShekerBura",
+  "loading": "Yüklənir…",
+  "loginTitle": "ShekerBura admin paneli",
+  "loginHint": "Administrator hesabı ilə daxil olun.",
+  "loginBtn": "Google ilə daxil ol",
+  "loginFail": "Daxil olmaq alınmadı: ",
+  "noAccess": "Giriş yoxdur",
+  "notAdminA": "Hesab ",
+  "notAdminB": " administrator deyil.",
+  "logout": "Çıxış",
+  "profile": "Profil",
+  "panel": "Admin paneli",
+  "toSite": "← Sayta",
+  "tabReviews": "Rəylər",
+  "tabProducts": "Məhsullar və qiymətlər",
+  "tabUsers": "İstifadəçilər",
+  "revLoading": "Rəylər yüklənir…",
+  "revTotal": "Cəmi: {0} · təsdiq gözləyir: {1}",
+  "noName": "Adsız",
+  "shown": "görünür",
+  "waiting": "təsdiq gözləyir",
+  "hide": "Gizlət",
+  "approve": "Təsdiq et",
+  "delete": "Sil",
+  "noReviews": "Hələ rəy yoxdur",
+  "error": "Xəta: ",
+  "delReview": "Bu rəy həmişəlik silinsin?",
+  "revDenied": "Rəylərə giriş yoxdur ({0}). Firestore qaydalarını yoxlayın.",
+  "usersCount": "İstifadəçilər: {0}. E-poçt və giriş tarixi şəxs sayta növbəti dəfə daxil olduqdan sonra görünür.",
+  "noEmail": "e-poçt hələ məlum deyil",
+  "login": " · giriş: ",
+  "nobody": "Hələ heç kim",
+  "usersDenied": "Siyahıya giriş yoxdur ({0}). Firestore qaydalarını yoxlayın.",
+  "catReadFail": "Kataloqu oxumaq alınmadı",
+  "catLoading": "Katalog yüklənir…",
+  "priceHint": "Qiymət manatla (₼). Boş qiymət — saytda qiymət göstərilmir. «Gizlət» məhsulu saytdan çıxarır. Boş ad — standart ad qalır.",
+  "nameRu": "Ad (rus)",
+  "nameEn": "Ad (ingilis)",
+  "nameAz": "Ad (Azərbaycan)",
+  "asOrig": "orijinaldakı kimi",
+  "price": "Qiymət, ₼",
+  "hideSite": "Saytdan gizlət",
+  "saveAll": "Dəyişiklikləri saxla",
+  "newProduct": "Məhsul yarat",
+  "newSection": "Bölmə yarat",
+  "add": "Əlavə et",
+  "saving": "Saxlanılır…",
+  "savedSite": "Saxlanıldı ✔ Dəyişikliklər səhifə yenilənəndən sonra saytda görünəcək.",
+  "photoFail": "Şəkli açmaq alınmadı",
+  "yourSections": "Sizin bölmələr",
+  "prodCount": "Məhsul sayı: {0}",
+  "delSection": "Bölməni sil",
+  "yourProducts": "Sizin məhsullar",
+  "save": "Saxla",
+  "saved": "Saxlanıldı ✔",
+  "delFirst": "Əvvəlcə bu bölmənin məhsullarını silin.",
+  "delSectionQ": "Bölmə silinsin?",
+  "delProductQ": "Məhsul həmişəlik silinsin?",
+  "newSectionT": "Yeni bölmə",
+  "newProductT": "Yeni məhsul",
+  "close": "Bağla",
+  "section": "Bölmə",
+  "priceOpt": "Qiymət, ₼ (boş ola bilər)",
+  "photoLbl": "Şəkil (üfüqi daha yaxşıdır)",
+  "enterName": "Ad yazın",
+  "pickPhoto": "Şəkil seçin"
+ }
+};
+let LANG = 'ru';
+try { const l = localStorage.getItem('adm_lang'); if (l && T[l]) LANG = l; } catch (e) {}
+const t = (k, ...a) => (T[LANG][k] ?? T.ru[k] ?? k).replace(/\{(\d+)\}/g, (m, i) => a[i]);
+const LOC = { ru: 'ru-RU', en: 'en-GB', az: 'az-AZ' };
+const langSw = () => '<div class="lang" role="group" aria-label="Language">' + ['az', 'ru', 'en'].map(l => `<button data-lang="${l}" class="${l === LANG ? 'on' : ''}">${l.toUpperCase()}</button>`).join('') + '</div>';
+let current = () => {};
+function applyLang() { document.documentElement.lang = LANG; document.title = t('title'); }
+function setLang(l) {
+  LANG = l; try { localStorage.setItem('adm_lang', l); } catch (e) {}
+  applyLang(); document.querySelectorAll('.ov').forEach(o => o.remove()); current();
+}
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-lang]'); if (b && b.dataset.lang !== LANG) setLang(b.dataset.lang); });
+applyLang();
 
 function screenLogin(msg) {
-  root.innerHTML = `<div class="center box"><h2 style="margin-top:0">Админ-панель ShekerBura</h2>
-    <p>Войдите аккаунтом администратора.</p>
-    <button id="login">Войти через Google</button>
-    <p class="msg" style="color:#a4262c">${esc(msg || '')}</p></div>`;
+  current = () => screenLogin(msg);
+  root.innerHTML = `<div class="center box"><h2 style="margin-top:0">${t('loginTitle')}</h2>
+    <p>${t('loginHint')}</p>
+    <button id="login">${t('loginBtn')}</button>
+    <p class="msg" style="color:#a4262c">${esc(msg || '')}</p><div style="margin-top:6px">${langSw()}</div></div>`;
   document.getElementById('login').onclick = async () => {
     try { await signInWithPopup(auth, new GoogleAuthProvider()); }
-    catch (e) { screenLogin('Не удалось войти: ' + (e.code || e.message)); }
+    catch (e) { screenLogin(t('loginFail') + (e.code || e.message)); }
   };
 }
 function screenDenied(u) {
-  root.innerHTML = `<div class="center box"><h2 style="margin-top:0">Нет доступа</h2>
-    <p>Аккаунт <b>${esc(u.email)}</b> не является администратором.</p>
-    <button id="out">Выйти</button></div>`;
+  current = () => screenDenied(u);
+  root.innerHTML = `<div class="center box"><h2 style="margin-top:0">${t('noAccess')}</h2>
+    <p>${t('notAdminA')}<b>${esc(u.email)}</b>${t('notAdminB')}</p>
+    <button id="out">${t('logout')}</button><div style="margin-top:14px">${langSw()}</div></div>`;
   document.getElementById('out').onclick = () => signOut(auth);
 }
 
 function shell(u) {
+  current = () => shell(u);
   root.innerHTML = `<header>
-      <div class="hl"><button class="pbtn" id="pbtn" aria-label="Профиль">${u.photoURL ? `<img src="${esc(u.photoURL)}" alt="" referrerpolicy="no-referrer">` : `<span class="ph">${esc((u.email || '?')[0].toUpperCase())}</span>`}<span class="em">${esc(u.email)}</span></button>
-        <div class="menu" id="pmenu"><div class="e">${esc(u.email)}</div><button id="out">Выйти</button></div></div>
-      <h1>Админ-панель</h1>
-      <div class="hr"><a class="site" href="/">← На сайт</a></div></header>
+      <div class="hl"><button class="pbtn" id="pbtn" aria-label="${t('profile')}">${u.photoURL ? `<img src="${esc(u.photoURL)}" alt="" referrerpolicy="no-referrer">` : `<span class="ph">${esc((u.email || '?')[0].toUpperCase())}</span>`}<span class="em">${esc(u.email)}</span></button>
+        <div class="menu" id="pmenu"><div class="e">${esc(u.email)}</div><button id="out">${t('logout')}</button></div></div>
+      <h1>${t('panel')}</h1>
+      <div class="hr"><a class="site" href="/">${t('toSite')}</a></div></header>
     <main><div class="tabs">
-      <button data-t="reviews">Отзывы</button><button data-t="products">Товары и цены</button><button data-t="users">Пользователи</button></div>
+      <button data-t="reviews">${t('tabReviews')}</button><button data-t="products">${t('tabProducts')}</button><button data-t="users">${t('tabUsers')}</button>${langSw()}</div>
       <div id="pane"></div></main>`;
   const pm = document.getElementById('pmenu');
   document.getElementById('pbtn').onclick = e => { e.stopPropagation(); pm.classList.toggle('open'); };
@@ -139,50 +364,50 @@ function show(t) {
 /* ---------- Reviews ---------- */
 function paneReviews() {
   const pane = document.getElementById('pane');
-  pane.innerHTML = '<div class="box"><div class="empty">Загрузка отзывов…</div></div>';
+  pane.innerHTML = '<div class="box"><div class="empty">' + t('revLoading') + '</div></div>';
   unsubReviews = onSnapshot(query(collection(db, 'reviews'), orderBy('createdAt', 'desc'), limit(300)), snap => {
     reviews = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     const wait = reviews.filter(r => r.approved !== true).length;
-    pane.innerHTML = `<div class="box"><div class="meta" style="margin-bottom:6px">Всего: ${reviews.length} · ждут одобрения: ${wait}</div>` +
+    pane.innerHTML = `<div class="box"><div class="meta" style="margin-bottom:6px">${t('revTotal', reviews.length, wait)}</div>` +
       (reviews.length ? reviews.map(r => `<div class="row">
         <img class="av" src="${esc(r.avatar || r.photo || '')}" alt="" onerror="this.style.visibility='hidden'">
-        <div class="grow"><b>${esc(r.name || 'Без имени')}</b>
-          <span class="tag ${r.approved === true ? 'y' : 'n'}">${r.approved === true ? 'показан' : 'ждёт одобрения'}</span>
+        <div class="grow"><b>${esc(r.name || t('noName'))}</b>
+          <span class="tag ${r.approved === true ? 'y' : 'n'}">${r.approved === true ? t('shown') : t('waiting')}</span>
           <div class="meta">${esc(fmt(r.createdAt))}</div>
           <p class="txt">${esc(r.text)}</p>
           <div class="acts">
-            <button class="${r.approved === true ? 'ghost' : 'ok'}" data-ap="${r.id}">${r.approved === true ? 'Скрыть' : 'Одобрить'}</button>
-            <button class="danger" data-del="${r.id}">Удалить</button></div></div></div>`).join('')
-        : '<div class="empty">Отзывов пока нет</div>') + '</div>';
+            <button class="${r.approved === true ? 'ghost' : 'ok'}" data-ap="${r.id}">${r.approved === true ? t('hide') : t('approve')}</button>
+            <button class="danger" data-del="${r.id}">${t('delete')}</button></div></div></div>`).join('')
+        : '<div class="empty">' + t('noReviews') + '</div>') + '</div>';
     pane.querySelectorAll('[data-ap]').forEach(b => b.onclick = async () => {
       const r = reviews.find(x => x.id === b.dataset.ap);
       b.disabled = true;
-      try { await updateDoc(doc(db, 'reviews', r.id), { approved: r.approved !== true }); } catch (e) { alert('Ошибка: ' + (e.code || e.message)); b.disabled = false; }
+      try { await updateDoc(doc(db, 'reviews', r.id), { approved: r.approved !== true }); } catch (e) { alert(t('error') + (e.code || e.message)); b.disabled = false; }
     });
     pane.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
-      if (!confirm('Удалить этот отзыв навсегда?')) return;
+      if (!confirm(t('delReview'))) return;
       b.disabled = true;
-      try { await deleteDoc(doc(db, 'reviews', b.dataset.del)); } catch (e) { alert('Ошибка: ' + (e.code || e.message)); b.disabled = false; }
+      try { await deleteDoc(doc(db, 'reviews', b.dataset.del)); } catch (e) { alert(t('error') + (e.code || e.message)); b.disabled = false; }
     });
-  }, e => { pane.innerHTML = `<div class="box"><div class="empty">Нет доступа к отзывам (${esc(e.code || e.message)}). Проверьте правила Firestore.</div></div>`; });
+  }, e => { pane.innerHTML = `<div class="box"><div class="empty">${esc(t('revDenied', e.code || e.message))}</div></div>`; });
 }
 
 /* ---------- Users ---------- */
 async function paneUsers() {
   const pane = document.getElementById('pane');
-  pane.innerHTML = '<div class="box"><div class="empty">Загрузка…</div></div>';
+  pane.innerHTML = '<div class="box"><div class="empty">' + t('loading') + '</div></div>';
   try {
     const snap = await getDocs(collection(db, 'users'));
     const list = snap.docs.map(d => ({ id: d.id, ...d.data() }))
       .sort((a, b) => ((b.lastLogin && b.lastLogin.seconds) || 0) - ((a.lastLogin && a.lastLogin.seconds) || 0));
-    pane.innerHTML = `<div class="box"><div class="meta" style="margin-bottom:6px">Пользователей: ${list.length}. Почта и дата входа появляются у человека после его следующего входа на сайт.</div>` +
+    pane.innerHTML = `<div class="box"><div class="meta" style="margin-bottom:6px">${esc(t('usersCount', list.length))}</div>` +
       (list.length ? list.map(u => `<div class="row">
         <img class="av" src="${esc(u.avatar || u.photo || '')}" alt="" onerror="this.style.visibility='hidden'">
-        <div class="grow"><b>${esc(u.name || 'Без имени')}</b>
-          <div class="meta">${esc(u.email || 'почта пока неизвестна')}${u.lastLogin ? ' · вход: ' + esc(fmt(u.lastLogin)) : ''}</div></div></div>`).join('')
-        : '<div class="empty">Пока никого</div>') + '</div>';
+        <div class="grow"><b>${esc(u.name || t('noName'))}</b>
+          <div class="meta">${esc(u.email || t('noEmail'))}${u.lastLogin ? t('login') + esc(fmt(u.lastLogin)) : ''}</div></div></div>`).join('')
+        : '<div class="empty">' + t('nobody') + '</div>') + '</div>';
   } catch (e) {
-    pane.innerHTML = `<div class="box"><div class="empty">Нет доступа к списку (${esc(e.code || e.message)}). Проверьте правила Firestore.</div></div>`;
+    pane.innerHTML = `<div class="box"><div class="empty">${esc(t('usersDenied', e.code || e.message))}</div></div>`;
   }
 }
 
@@ -190,36 +415,36 @@ async function paneUsers() {
 async function loadCats() {
   const txt = await (await fetch('/index.html', { cache: 'no-store' })).text();
   const m = txt.match(/const CATS = (\[[\s\S]*?\n\]);/);
-  if (!m) throw new Error('Не удалось прочитать каталог');
+  if (!m) throw new Error(t('catReadFail'));
   return new Function('return ' + m[1])();
 }
 async function paneProducts() {
   const pane = document.getElementById('pane');
-  pane.innerHTML = '<div class="box"><div class="empty">Загрузка каталога…</div></div>';
+  pane.innerHTML = '<div class="box"><div class="empty">' + t('catLoading') + '</div></div>';
   let cats, ovr = {}, custom;
   try {
     cats = await loadCats();
     custom = await loadCustom();
     const sn = await getDoc(doc(db, 'catalog', 'overrides'));
     if (sn.exists()) ovr = sn.data().items || {};
-  } catch (e) { pane.innerHTML = `<div class="box"><div class="empty">Ошибка: ${esc(e.code || e.message)}</div></div>`; return; }
+  } catch (e) { pane.innerHTML = `<div class="box"><div class="empty">${t('error')}${esc(e.code || e.message)}</div></div>`; return; }
   const defaults = {};
-  pane.innerHTML = `<div class="box"><div class="meta">Цена в манатах (₼). Пустая цена — цена на сайте не показывается. «Скрыть» убирает товар с сайта. Пустое название — остаётся стандартное.</div>` +
+  pane.innerHTML = `<div class="box"><div class="meta">${esc(t('priceHint'))}</div>` +
     cats.map(c => `<h2>${esc(c.name.ru)}</h2>` + c.items.map(it => {
       defaults[it.id] = it.name;
       const o = ovr[it.id] || {}, n = o.name || {};
       return `<div class="item" data-id="${esc(it.id)}">
         <img src="/img/${esc(it.id)}.webp" alt="" onerror="this.style.visibility='hidden'">
         <div><div class="fields">
-          <div><label>Название (рус)</label><input type="text" data-f="ru" value="${esc(n.ru || '')}" placeholder="${esc(it.name.ru)}"></div>
-          <div><label>Name (English)</label><input type="text" data-f="en" value="${esc(n.en || '')}" placeholder="${esc(it.name.en)}"></div>
-          <div><label>Ad (Azərbaycan)</label><input type="text" data-f="az" value="${esc(n.az || '')}" placeholder="как в оригинале"></div>
-          <div><label>Цена, ₼</label><input type="number" min="0" step="0.1" data-f="price" value="${o.price > 0 ? esc(o.price) : ''}"></div></div>
-          <label class="hid"><input type="checkbox" data-f="hidden" ${o.hidden ? 'checked' : ''}> Скрыть с сайта</label></div></div>`;
+          <div><label>${t('nameRu')}</label><input type="text" data-f="ru" value="${esc(n.ru || '')}" placeholder="${esc(it.name.ru)}"></div>
+          <div><label>${t('nameEn')}</label><input type="text" data-f="en" value="${esc(n.en || '')}" placeholder="${esc(it.name.en)}"></div>
+          <div><label>${t('nameAz')}</label><input type="text" data-f="az" value="${esc(n.az || '')}" placeholder="${t('asOrig')}"></div>
+          <div><label>${t('price')}</label><input type="number" min="0" step="0.1" data-f="price" value="${o.price > 0 ? esc(o.price) : ''}"></div></div>
+          <label class="hid"><input type="checkbox" data-f="hidden" ${o.hidden ? 'checked' : ''}> ${t('hideSite')}</label></div></div>`;
     }).join('')).join('') +
-    `<div class="bar"><button id="save">Сохранить изменения</button><span class="msg" id="smsg"></span>
-      <div class="fab" id="fab"><div class="opts"><button id="optP">Создать товар</button><button id="optC">Создать раздел</button></div>
-        <button class="plus" id="plusBtn" aria-label="Добавить">+</button></div></div></div><div id="customHost"></div>`;
+    `<div class="bar"><button id="save">${t('saveAll')}</button><span class="msg" id="smsg"></span>
+      <div class="fab" id="fab"><div class="opts"><button id="optP">${t('newProduct')}</button><button id="optC">${t('newSection')}</button></div>
+        <button class="plus" id="plusBtn" aria-label="${t('add')}">+</button></div></div></div><div id="customHost"></div>`;
   const fab = document.getElementById('fab');
   document.getElementById('plusBtn').onclick = e => { e.stopPropagation(); fab.classList.toggle('open'); };
   document.addEventListener('click', () => fab.classList.remove('open'));
@@ -239,11 +464,11 @@ async function paneProducts() {
       if (Object.keys(e).length) items[id] = e;
     });
     const msg = document.getElementById('smsg'), btn = document.getElementById('save');
-    btn.disabled = true; msg.textContent = 'Сохраняю…'; msg.style.color = '';
+    btn.disabled = true; msg.textContent = t('saving'); msg.style.color = '';
     try {
       await setDoc(doc(db, 'catalog', 'overrides'), { items, updatedAt: serverTimestamp() });
-      msg.textContent = 'Сохранено ✔ На сайте изменения появятся после обновления страницы.'; msg.style.color = '#2f6b3a';
-    } catch (e) { msg.textContent = 'Ошибка: ' + (e.code || e.message); msg.style.color = '#a4262c'; }
+      msg.textContent = t('savedSite'); msg.style.color = '#2f6b3a';
+    } catch (e) { msg.textContent = t('error') + (e.code || e.message); msg.style.color = '#a4262c'; }
     btn.disabled = false;
   };
 }
@@ -265,14 +490,14 @@ function readPhoto(file) {
       while (d.length > 240000 && q > 0.4) { q -= 0.1; d = c.toDataURL('image/jpeg', q); }
       URL.revokeObjectURL(url); resolve(d);
     };
-    img.onerror = () => reject(new Error('Не удалось открыть фото'));
+    img.onerror = () => reject(new Error(t('photoFail')));
     img.src = url;
   });
 }
 const nameFields = p => `<div class="fields">
-  <div><label>Название (рус)</label><input type="text" id="${p}ru" maxlength="80"></div>
-  <div><label>Name (English)</label><input type="text" id="${p}en" maxlength="80"></div>
-  <div><label>Ad (Azərbaycan)</label><input type="text" id="${p}az" maxlength="80"></div></div>`;
+  <div><label>${t('nameRu')}</label><input type="text" id="${p}ru" maxlength="80"></div>
+  <div><label>${t('nameEn')}</label><input type="text" id="${p}en" maxlength="80"></div>
+  <div><label>${t('nameAz')}</label><input type="text" id="${p}az" maxlength="80"></div></div>`;
 const val = id => document.getElementById(id).value.trim();
 const names = p => { const n = {}; ['ru', 'en', 'az'].forEach(l => { const v = val(p + l); if (v) n[l] = v; }); return n; };
 
@@ -291,34 +516,34 @@ function renderCustom(host, built, custom) {
   const { cats, prods } = custom;
   if (!cats.length && !prods.length) { host.innerHTML = ''; return; }
   host.innerHTML = `<div class="box">
-    ${cats.length ? '<h2 style="margin-top:0">Ваши разделы</h2>' + cats.map(c => `<div class="row">
+    ${cats.length ? '<h2 style="margin-top:0">' + t('yourSections') + '</h2>' + cats.map(c => `<div class="row">
       <img class="photo-prev" src="${esc(c.photo || '')}" alt="" onerror="this.style.visibility='hidden'">
       <div class="grow"><b>${esc((c.name && (c.name.ru || c.name.en)) || c.id)}</b>
-        <div class="meta">Товаров: ${prods.filter(p => p.cat === c.id).length}</div>
-        <div class="acts"><button class="danger" data-delcat="${c.id}">Удалить раздел</button></div></div></div>`).join('') : ''}
-    ${prods.length ? '<h2>Ваши товары</h2>' + prods.map(p => `<div class="item" data-pid="${p.id}">
+        <div class="meta">${esc(t('prodCount', prods.filter(p => p.cat === c.id).length))}</div>
+        <div class="acts"><button class="danger" data-delcat="${c.id}">${t('delSection')}</button></div></div></div>`).join('') : ''}
+    ${prods.length ? '<h2>' + t('yourProducts') + '</h2>' + prods.map(p => `<div class="item" data-pid="${p.id}">
       <img class="photo-prev" style="width:56px;height:42px" src="${esc(p.photo || '')}" alt="" onerror="this.style.visibility='hidden'">
       <div><b>${esc((p.name && (p.name.ru || p.name.en)) || p.id)}</b> <span class="meta">· ${esc(catLabel(built, custom, p.cat))}</span>
-        <div class="fields" style="margin-top:6px"><div><label>Цена, ₼</label><input type="number" min="0" step="0.1" data-pf="price" value="${p.price > 0 ? esc(p.price) : ''}"></div>
-          <div><label class="hid" style="margin-top:20px"><input type="checkbox" data-pf="hidden" ${p.hidden ? 'checked' : ''}> Скрыть</label></div></div>
-        <div class="acts"><button class="ok" data-savep="${p.id}">Сохранить</button><button class="danger" data-delp="${p.id}">Удалить</button></div></div></div>`).join('') : ''}
+        <div class="fields" style="margin-top:6px"><div><label>${t('price')}</label><input type="number" min="0" step="0.1" data-pf="price" value="${p.price > 0 ? esc(p.price) : ''}"></div>
+          <div><label class="hid" style="margin-top:20px"><input type="checkbox" data-pf="hidden" ${p.hidden ? 'checked' : ''}> ${t('hide')}</label></div></div>
+        <div class="acts"><button class="ok" data-savep="${p.id}">${t('save')}</button><button class="danger" data-delp="${p.id}">${t('delete')}</button></div></div></div>`).join('') : ''}
   </div>`;
   host.querySelectorAll('[data-delcat]').forEach(b => b.onclick = async () => {
     const id = b.dataset.delcat;
-    if (prods.some(p => p.cat === id)) return alert('Сначала удалите товары этого раздела.');
-    if (!confirm('Удалить раздел?')) return;
-    try { await deleteDoc(doc(db, 'categories', id)); paneProducts(); } catch (e) { alert('Ошибка: ' + (e.code || e.message)); }
+    if (prods.some(p => p.cat === id)) return alert(t('delFirst'));
+    if (!confirm(t('delSectionQ'))) return;
+    try { await deleteDoc(doc(db, 'categories', id)); paneProducts(); } catch (e) { alert(t('error') + (e.code || e.message)); }
   });
   host.querySelectorAll('[data-delp]').forEach(b => b.onclick = async () => {
-    if (!confirm('Удалить товар навсегда?')) return;
-    try { await deleteDoc(doc(db, 'products', b.dataset.delp)); paneProducts(); } catch (e) { alert('Ошибка: ' + (e.code || e.message)); }
+    if (!confirm(t('delProductQ'))) return;
+    try { await deleteDoc(doc(db, 'products', b.dataset.delp)); paneProducts(); } catch (e) { alert(t('error') + (e.code || e.message)); }
   });
   host.querySelectorAll('[data-savep]').forEach(b => b.onclick = async () => {
     const el = host.querySelector(`[data-pid="${b.dataset.savep}"]`);
     const pr = parseFloat(el.querySelector('[data-pf="price"]').value.replace(',', '.'));
     b.disabled = true;
-    try { await updateDoc(doc(db, 'products', b.dataset.savep), { price: pr > 0 ? Math.round(pr * 100) / 100 : 0, hidden: el.querySelector('[data-pf="hidden"]').checked }); b.textContent = 'Сохранено ✔'; }
-    catch (e) { alert('Ошибка: ' + (e.code || e.message)); }
+    try { await updateDoc(doc(db, 'products', b.dataset.savep), { price: pr > 0 ? Math.round(pr * 100) / 100 : 0, hidden: el.querySelector('[data-pf="hidden"]').checked }); b.textContent = t('saved'); }
+    catch (e) { alert(t('error') + (e.code || e.message)); }
     b.disabled = false;
   });
 }
@@ -327,13 +552,13 @@ function openCreate(kind, built, custom) {
   const isCat = kind === 'cat';
   const opts = [...built.map(c => [c.id, c.name.ru]), ...custom.cats.map(c => [c.id, (c.name && (c.name.ru || c.name.en)) || c.id])];
   const ov = document.createElement('div'); ov.className = 'ov';
-  ov.innerHTML = `<div class="sheet"><div class="top"><h3>${isCat ? 'Новый раздел' : 'Новый товар'}</h3><button class="ghost x" id="xc" aria-label="Закрыть">×</button></div>
+  ov.innerHTML = `<div class="sheet"><div class="top"><h3>${isCat ? t('newSectionT') : t('newProductT')}</h3><button class="ghost x" id="xc" aria-label="${t('close')}">×</button></div>
     <div class="form">
-      ${isCat ? '' : `<div><label class="meta">Раздел</label><select id="pcat">${opts.map(o => `<option value="${esc(o[0])}">${esc(o[1])}</option>`).join('')}</select></div>`}
+      ${isCat ? '' : `<div><label class="meta">${t('section')}</label><select id="pcat">${opts.map(o => `<option value="${esc(o[0])}">${esc(o[1])}</option>`).join('')}</select></div>`}
       ${nameFields('n')}
-      ${isCat ? '' : '<div class="fields"><div><label>Цена, ₼ (можно пусто)</label><input type="number" id="pprice" min="0" step="0.1"></div></div>'}
-      <div><label class="meta">Фото (лучше горизонтальное)</label><input type="file" id="photo" accept="image/*"></div>
-      <div class="bar" style="position:static;padding:0;background:none"><button id="create">${isCat ? 'Создать раздел' : 'Создать товар'}</button><span class="msg" id="cmsg"></span></div>
+      ${isCat ? '' : '<div class="fields"><div><label>' + t('priceOpt') + '</label><input type="number" id="pprice" min="0" step="0.1"></div></div>'}
+      <div><label class="meta">${t('photoLbl')}</label><input type="file" id="photo" accept="image/*"></div>
+      <div class="bar" style="position:static;padding:0;background:none"><button id="create">${isCat ? t('newSection') : t('newProduct')}</button><span class="msg" id="cmsg"></span></div>
     </div></div>`;
   document.body.appendChild(ov);
   const close = () => ov.remove();
@@ -343,9 +568,9 @@ function openCreate(kind, built, custom) {
   btn.onclick = async () => {
     msg.style.color = '#a4262c'; msg.textContent = '';
     const n = names('n'), f = ov.querySelector('#photo').files[0];
-    if (!n.ru && !n.en) { msg.textContent = 'Напишите название'; return; }
-    if (!f) { msg.textContent = 'Выберите фото'; return; }
-    btn.disabled = true; msg.style.color = ''; msg.textContent = 'Сохраняю…';
+    if (!n.ru && !n.en) { msg.textContent = t('enterName'); return; }
+    if (!f) { msg.textContent = t('pickPhoto'); return; }
+    btn.disabled = true; msg.style.color = ''; msg.textContent = t('saving');
     try {
       const photo = await readPhoto(f);
       if (isCat) await addDoc(collection(db, 'categories'), { name: n, emoji: '🍬', photo, createdAt: serverTimestamp() });
@@ -354,7 +579,7 @@ function openCreate(kind, built, custom) {
         await addDoc(collection(db, 'products'), { cat: ov.querySelector('#pcat').value, name: n, price: pr > 0 ? Math.round(pr * 100) / 100 : 0, hidden: false, photo, createdAt: serverTimestamp() });
       }
       close(); paneProducts();
-    } catch (e) { msg.style.color = '#a4262c'; msg.textContent = 'Ошибка: ' + (e.code || e.message); btn.disabled = false; }
+    } catch (e) { msg.style.color = '#a4262c'; msg.textContent = t('error') + (e.code || e.message); btn.disabled = false; }
   };
 }
 
