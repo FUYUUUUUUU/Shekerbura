@@ -577,7 +577,8 @@ const IMG_ALIAS = {'sheker-hazelnut':'sheker-nuts','tea-bergamot':'tea-black'};
 const CAT_IMG = {lokum:'lokum-pomegranate', minilokum:'mini-pomegranate', pakhlava:'pakhlava-walnut', shekerbura:'sheker-nuts',
   saffron:'saffron', honey:'honey-flower', juice:'juice-orange', coffee:'coffee-latte', churchkhela:'churchkhela-nuts', tea:'tea-peach', propolis:'propolis'};
 const CUSTOM_PHOTO = {};
-function imgSrc(id){ if (CUSTOM_PHOTO[id]) return CUSTOM_PHOTO[id]; id = IMG_ALIAS[id] || id; return 'img/' + id + '.webp'; }
+const PHOTO_OVR = {};
+function imgSrc(id){ if (PHOTO_OVR[id]) return PHOTO_OVR[id]; if (CUSTOM_PHOTO[id]) return CUSTOM_PHOTO[id]; id = IMG_ALIAS[id] || id; return 'img/' + id + '.webp'; }
 function photoHTML(id, emoji, cls){
   return `<div class="photo ${cls||''}">${emoji}<img src="${imgSrc(id)}" alt="" loading="lazy" onerror="this.remove()"></div>`;
 }
@@ -635,7 +636,7 @@ function homeView(){
   const cats = CATS.map((c,i) => {
     const desc = c.list ? c.items.map(x => L(x.name)).join(' · ') : L(c.fact);
     return `<a class="cat reveal" style="--d:${(i%3)*0.08}s" data-route="#/c/${c.id}">
-      ${photoHTML(CAT_IMG[c.id] || ('cat-'+c.id), c.emoji)}
+      ${photoHTML(PHOTO_OVR['catcard-'+c.id] ? 'catcard-'+c.id : (CAT_IMG[c.id] || ('cat-'+c.id)), c.emoji)}
       <div class="info"><h3>${L(c.name)}</h3><p>${desc}</p><span class="open">${t('open')}</span></div></a>`;
   }).join('');
   const why = WHY.map((w,i) => `<div class="why-card reveal" style="--d:${(i%3)*0.08}s"><div class="n">✦</div><h3>${L(w.t)}</h3><p>${L(w.p)}</p></div>`).join('');
@@ -930,6 +931,15 @@ function applyCustom(data){
   });
   for (let i = favs.length - 1; i >= 0; i--) if (!ALL[favs[i]]) favs.splice(i, 1);
 }
+function applyPhotos(ph){
+  if (!ph || window.name === 'sb-defaults') return;
+  Object.keys(ph).forEach(k => { if (typeof ph[k] === 'string' && ph[k].indexOf('data:image') === 0) PHOTO_OVR[k] = ph[k]; });
+  if (PHOTO_OVR.hero){
+    let st = document.getElementById('phOvr'); if (!st){ st = document.createElement('style'); st.id = 'phOvr'; document.head.appendChild(st); }
+    st.textContent = '.hero .hero-bg,.hero-bg{background-image:url("' + PHOTO_OVR.hero + '")!important}';
+  }
+  if (PHOTO_OVR.logo){ const lg = document.getElementById('logoImg'); if (lg) lg.src = PHOTO_OVR.logo; }
+}
 function applyTexts(tx){
   if (!tx || window.name === 'sb-defaults') return;
   ['ru','en','az'].forEach(l => {
@@ -946,8 +956,8 @@ function applyTexts(tx){
 async function loadCatalog(){
   try {
     if (window.FB && FB.getCatalog){
-      const [ovr, custom, texts] = await Promise.all([FB.getCatalog(), FB.getCustom ? FB.getCustom().catch(() => null) : null, FB.getTexts ? FB.getTexts().catch(() => null) : null]);
-      applyTexts(texts);
+      const [ovr, custom, texts, photos] = await Promise.all([FB.getCatalog(), FB.getCustom ? FB.getCustom().catch(() => null) : null, FB.getTexts ? FB.getTexts().catch(() => null) : null, FB.getPhotos ? FB.getPhotos().catch(() => null) : null]);
+      applyTexts(texts); applyPhotos(photos);
       if (custom) applyCustom(custom);
       applyCatalog(ovr);
       rerender();
@@ -1267,6 +1277,7 @@ try {
       const u = auth.currentUser, fu = window.FBUSER || {};
       return addDoc(collection(db, 'reviews'), { approved: false, uid: u.uid, name: fu.name || u.displayName || u.email || '', photo: u.photoURL || '', avatar: fu.avatar || '', text, ...(image ? { image } : {}), createdAt: serverTimestamp() });
     },
+    getPhotos: async () => { const sn = await getDocs(collection(db, 'photos')); const o = {}; sn.docs.forEach(d => { o[d.id] = d.data().data; }); return o; },
     getTexts: async () => { const sn = await getDoc(doc(db, 'catalog', 'texts')); return sn.exists() ? sn.data() : null; },
     getCatalog: async () => { const sn = await getDoc(doc(db, 'catalog', 'overrides')); return sn.exists() ? sn.data() : null; },
     getCustom: async () => {

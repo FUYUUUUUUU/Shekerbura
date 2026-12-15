@@ -34,6 +34,7 @@ service cloud.firestore {
     }
 
     // Catalog overrides (prices, hidden items, renamed items): public read, admin write.
+    match /photos/{docId} { allow read: if true; allow write: if isAdmin(); }
     match /catalog/{docId} {
       allow read: if true;
       allow write: if isAdmin();

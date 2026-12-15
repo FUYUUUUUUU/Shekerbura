@@ -77,6 +77,16 @@ select{width:100%;font:inherit;font-size:15px;padding:8px 9px;border:1px solid #
 .tabs .lang button.on,.lang button.on{background:#6b1020;color:#f1d79b}
 textarea,input[type=search]{font:inherit;font-size:14px;padding:7px 9px;border:1px solid #c9a15a;border-radius:8px;background:#fff;box-sizing:border-box}
 textarea{resize:vertical}
+.phg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:6px}
+.phc{border:1px solid rgba(201,161,90,.5);border-radius:12px;padding:8px;background:#fff8f0}
+.phi{aspect-ratio:4/3;border-radius:8px;overflow:hidden;background:#eadcc8;display:flex;align-items:center;justify-content:center}
+.phi.dark{background:#6b1020}
+.phi img{width:100%;height:100%;object-fit:cover;display:block}
+.phi.dark img{object-fit:contain}
+.phl{font-size:13px;margin:6px 0;min-height:32px}
+.phc .acts{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.btnl{display:inline-block;cursor:pointer;padding:7px 12px;border-radius:10px;background:#6b1020;color:#f1d79b;font-size:13px;font-weight:700}
+.phc .msg{font-size:12px}
 </style>
 </head>
 <body>
@@ -103,6 +113,15 @@ let unsubReviews = null, tab = 'reviews', reviews = [];
 const T = {
  "ru": {
   "title": "Админ-панель — ShekerBura",
+  "tabPhotos": "Фото",
+  "phHint": "Нажмите «Заменить» под нужным фото и выберите новое. Оно сразу сохранится. На сайте появится после обновления страницы.",
+  "phHome": "Главная страница",
+  "phHero": "Большое фото на главной",
+  "phLogo": "Логотип в шапке",
+  "phCard": "Карточка раздела на главной",
+  "phChange": "Заменить",
+  "phRestore": "Вернуть",
+  "phSaved": "Сохранено ✔",
   "tabTexts": "Тексты сайта",
   "txHint": "Надписи показаны на выбранном вверху языке (AZ / RU / EN) — переключите язык, чтобы править другой. Исправьте любую надпись. Теги вроде <span> не удаляйте. Нажмите ↺, чтобы вернуть стандартный текст.",
   "txSearch": "Поиск…",
@@ -180,6 +199,15 @@ const T = {
  },
  "en": {
   "title": "Admin panel — ShekerBura",
+  "tabPhotos": "Photos",
+  "phHint": "Press “Replace” under a photo and choose a new one. It is saved at once and appears on the site after a refresh.",
+  "phHome": "Home page",
+  "phHero": "Main hero photo",
+  "phLogo": "Header logo",
+  "phCard": "Section card on home page",
+  "phChange": "Replace",
+  "phRestore": "Restore",
+  "phSaved": "Saved ✔",
   "tabTexts": "Site texts",
   "txHint": "Texts are shown in the language selected at the top (AZ / RU / EN) — switch it to edit another one. Edit any text. Do not remove tags like <span>. Press ↺ to restore the default text.",
   "txSearch": "Search…",
@@ -257,6 +285,15 @@ const T = {
  },
  "az": {
   "title": "Admin paneli — ShekerBura",
+  "tabPhotos": "Şəkillər",
+  "phHint": "Şəkil altında «Dəyiş» düyməsini basın və yenisini seçin. Dərhal saxlanılır, saytda səhifə yenilənəndən sonra görünür.",
+  "phHome": "Ana səhifə",
+  "phHero": "Ana səhifədəki böyük şəkil",
+  "phLogo": "Başlıqdakı loqo",
+  "phCard": "Ana səhifədə bölmə kartı",
+  "phChange": "Dəyiş",
+  "phRestore": "Qaytar",
+  "phSaved": "Saxlanıldı ✔",
   "tabTexts": "Sayt mətnləri",
   "txHint": "Mətnlər yuxarıda seçilmiş dildə göstərilir (AZ / RU / EN) — başqa dili düzəltmək üçün dili dəyişin. İstənilən mətni düzəldin. <span> kimi teqləri silməyin. Standart mətni qaytarmaq üçün ↺ basın.",
   "txSearch": "Axtar…",
@@ -374,7 +411,7 @@ function shell(u) {
       <h1>${t('panel')}</h1>
       <div class="hr"><a class="site" href="/">${t('toSite')}</a></div></header>
     <main><div class="tabs">
-      <button data-t="reviews">${t('tabReviews')}</button><button data-t="products">${t('tabProducts')}</button><button data-t="users">${t('tabUsers')}</button><button data-t="texts">${t('tabTexts')}</button>${langSw()}</div>
+      <button data-t="reviews">${t('tabReviews')}</button><button data-t="products">${t('tabProducts')}</button><button data-t="users">${t('tabUsers')}</button><button data-t="texts">${t('tabTexts')}</button><button data-t="photos">${t('tabPhotos')}</button>${langSw()}</div>
       <div id="pane"></div></main>`;
   const pm = document.getElementById('pmenu');
   document.getElementById('pbtn').onclick = e => { e.stopPropagation(); pm.classList.toggle('open'); };
@@ -387,7 +424,7 @@ function show(t) {
   tab = t;
   root.querySelectorAll('[data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === t));
   if (unsubReviews) { unsubReviews(); unsubReviews = null; }
-  if (t === 'reviews') paneReviews(); else if (t === 'products') paneProducts(); else if (t === 'texts') paneTexts(); else paneUsers();
+  if (t === 'reviews') paneReviews(); else if (t === 'products') paneProducts(); else if (t === 'texts') paneTexts(); else if (t === 'photos') panePhotos(); else paneUsers();
 }
 
 /* ---------- Reviews ---------- */
@@ -443,12 +480,14 @@ async function paneUsers() {
 
 /* ---------- Site texts ---------- */
 let txDef = null, txEdits = null, txLang = 'ru', txQ = '';
+let dfRaw = null;
+async function getRaw() { return dfRaw || (dfRaw = await loadDefaults()); }
 function loadDefaults() {
   return new Promise((res, rej) => {
     const f = document.createElement('iframe'); f.name = 'sb-defaults'; f.style.display = 'none';
     const to = setTimeout(() => { f.remove(); rej(new Error('timeout')); }, 20000);
     f.onload = () => {
-      try { const d = JSON.parse(f.contentWindow.eval('JSON.stringify({TXT:TXT,RV:RV,WHY:WHY})')); clearTimeout(to); f.remove(); res(d); }
+      try { const d = JSON.parse(f.contentWindow.eval('JSON.stringify({TXT:TXT,RV:RV,WHY:WHY,CATS:CATS,CAT_IMG:CAT_IMG})')); clearTimeout(to); f.remove(); res(d); }
       catch (e) { clearTimeout(to); f.remove(); rej(e); }
     };
     f.src = '/index.html'; document.body.appendChild(f);
@@ -473,7 +512,7 @@ async function paneTexts() {
   const pane = document.getElementById('pane');
   pane.innerHTML = '<div class="box"><div class="empty">' + t('txLoading') + '</div></div>';
   try {
-    if (!txDef) txDef = buildFields(await loadDefaults());
+    if (!txDef) txDef = buildFields(await getRaw());
     if (!txEdits) {
       const sn = await getDoc(doc(db, 'catalog', 'texts')), sv = sn.exists() ? sn.data() : {};
       txEdits = { ru: { ...(sv.ru || {}) }, en: { ...(sv.en || {}) }, az: { ...(sv.az || {}) } };
@@ -516,6 +555,66 @@ async function paneTexts() {
     } catch (e) { msg.textContent = t('error') + (e.code || e.message); msg.style.color = '#a4262c'; }
     btn.disabled = false;
   };
+}
+
+
+/* ---------- Site photos ---------- */
+let phOvr = null;
+function readAny(file, maxSide, type) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, maxSide / Math.max(img.width, img.height)), w = Math.round(img.width * k), h = Math.round(img.height * k);
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      c.getContext('2d').drawImage(img, 0, 0, w, h);
+      let q = 0.86, d = c.toDataURL(type, q);
+      while (d.length > 300000 && type === 'image/jpeg' && q > 0.4) { q -= 0.08; d = c.toDataURL(type, q); }
+      URL.revokeObjectURL(url);
+      if (d.length > 900000) reject(new Error('too big')); else resolve(d);
+    };
+    img.onerror = () => reject(new Error(t('photoFail')));
+    img.src = url;
+  });
+}
+async function panePhotos() {
+  const pane = document.getElementById('pane');
+  pane.innerHTML = '<div class="box"><div class="empty">' + t('loading') + '</div></div>';
+  let raw;
+  try {
+    raw = await getRaw();
+    if (!phOvr) { const sn = await getDocs(collection(db, 'photos')); phOvr = {}; sn.docs.forEach(d => { phOvr[d.id] = d.data().data; }); }
+  } catch (e) { pane.innerHTML = `<div class="box"><div class="empty">${t('error')}${esc(e.code || e.message)}</div></div>`; return; }
+  const alias = { 'sheker-hazelnut': 'sheker-nuts', 'tea-bergamot': 'tea-black' };
+  const src = (key, def) => phOvr[key] || def;
+  const nm = o => (o && (o[LANG] || o.ru || o.en)) || '';
+  const card = (key, label, def, kind) => `<div class="phc" data-key="${esc(key)}" data-kind="${kind}">
+    <div class="phi ${kind === 'logo' ? 'dark' : ''}"><img src="${esc(src(key, def))}" alt=""></div><div class="phl">${esc(label)}</div>
+    <div class="acts"><label class="btnl">${t('phChange')}<input type="file" accept="image/*" hidden></label>${phOvr[key] ? `<button class="ghost" data-rs="1">${t('phRestore')}</button>` : ''}<span class="msg"></span></div></div>`;
+  let h = `<div class="box"><div class="meta">${esc(t('phHint'))}</div><h2>${t('phHome')}</h2><div class="phg">`
+    + card('hero', t('phHero'), '/img/choco.webp', 'hero') + card('logo', t('phLogo'), '/logo.png', 'logo') + '</div>';
+  raw.CATS.forEach(c => {
+    const catDef = '/img/' + (raw.CAT_IMG[c.id] || ('cat-' + c.id)) + '.webp';
+    h += `<h2>${esc(nm(c.name))}</h2><div class="phg">` + card('catcard-' + c.id, t('phCard'), catDef, 'photo')
+      + (c.items || []).map(it => card(it.id, nm(it.name), '/img/' + (alias[it.id] || it.id) + '.webp', 'photo')).join('') + '</div>';
+  });
+  pane.innerHTML = h + '</div>';
+  pane.querySelectorAll('.phc').forEach(el => {
+    const key = el.dataset.key, kind = el.dataset.kind, msg = el.querySelector('.msg');
+    el.querySelector('input').onchange = async ev => {
+      const f = ev.target.files[0]; ev.target.value = ''; if (!f) return;
+      msg.textContent = t('saving'); msg.style.color = '';
+      try {
+        const d = kind === 'photo' ? await readPhoto(f) : kind === 'hero' ? await readAny(f, 1400, 'image/jpeg') : await readAny(f, 500, 'image/png');
+        await setDoc(doc(db, 'photos', key), { data: d, updatedAt: serverTimestamp() });
+        phOvr[key] = d; el.querySelector('img').src = d; msg.textContent = t('phSaved'); msg.style.color = '#2f6b3a';
+        if (!el.querySelector('[data-rs]')) { const b = document.createElement('button'); b.className = 'ghost'; b.dataset.rs = 1; b.textContent = t('phRestore'); el.querySelector('.acts').insertBefore(b, msg); bindRs(b); }
+      } catch (e) { msg.textContent = t('error') + (e.code || e.message); msg.style.color = '#a4262c'; }
+    };
+    const bindRs = b => b.onclick = async () => {
+      try { await deleteDoc(doc(db, 'photos', key)); delete phOvr[key]; panePhotos(); } catch (e) { msg.textContent = t('error') + (e.code || e.message); }
+    };
+    const rs = el.querySelector('[data-rs]'); if (rs) bindRs(rs);
+  });
 }
 
 /* ---------- Products ---------- */
