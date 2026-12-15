@@ -104,7 +104,7 @@ const T = {
  "ru": {
   "title": "Админ-панель — ShekerBura",
   "tabTexts": "Тексты сайта",
-  "txHint": "Выберите язык и исправьте любую надпись. Теги вроде <span> не удаляйте. Нажмите ↺, чтобы вернуть стандартный текст.",
+  "txHint": "Надписи показаны на выбранном вверху языке (AZ / RU / EN) — переключите язык, чтобы править другой. Исправьте любую надпись. Теги вроде <span> не удаляйте. Нажмите ↺, чтобы вернуть стандартный текст.",
   "txSearch": "Поиск…",
   "txGen": "Основные надписи",
   "txRv": "Отзывы",
@@ -181,7 +181,7 @@ const T = {
  "en": {
   "title": "Admin panel — ShekerBura",
   "tabTexts": "Site texts",
-  "txHint": "Pick a language and edit any text. Do not remove tags like <span>. Press ↺ to restore the default text.",
+  "txHint": "Texts are shown in the language selected at the top (AZ / RU / EN) — switch it to edit another one. Edit any text. Do not remove tags like <span>. Press ↺ to restore the default text.",
   "txSearch": "Search…",
   "txGen": "Main texts",
   "txRv": "Reviews",
@@ -258,7 +258,7 @@ const T = {
  "az": {
   "title": "Admin paneli — ShekerBura",
   "tabTexts": "Sayt mətnləri",
-  "txHint": "Dil seçin və istənilən mətni düzəldin. <span> kimi teqləri silməyin. Standart mətni qaytarmaq üçün ↺ basın.",
+  "txHint": "Mətnlər yuxarıda seçilmiş dildə göstərilir (AZ / RU / EN) — başqa dili düzəltmək üçün dili dəyişin. İstənilən mətni düzəldin. <span> kimi teqləri silməyin. Standart mətni qaytarmaq üçün ↺ basın.",
   "txSearch": "Axtar…",
   "txGen": "Əsas yazılar",
   "txRv": "Rəylər",
@@ -479,10 +479,10 @@ async function paneTexts() {
       txEdits = { ru: { ...(sv.ru || {}) }, en: { ...(sv.en || {}) }, az: { ...(sv.az || {}) } };
     }
   } catch (e) { pane.innerHTML = `<div class="box"><div class="empty">${t('error')}${esc(e.code || e.message)}</div></div>`; return; }
+  txLang = LANG;
   const cur = (f) => { const e = txEdits[txLang][f.k]; return typeof e === 'string' && e ? e : (f.v[txLang] || ''); };
   const changed = () => Object.values(txEdits).reduce((n, o) => n + Object.keys(o).length, 0);
   pane.innerHTML = `<div class="box"><div class="meta">${esc(t('txHint'))}</div>
-    <div class="lang" style="margin:10px 0">${['ru', 'en', 'az'].map(l => `<button data-tl="${l}" class="${l === txLang ? 'on' : ''}">${l.toUpperCase()}</button>`).join('')}</div>
     <input type="search" id="txq" placeholder="${esc(t('txSearch'))}" value="${esc(txQ)}" style="width:100%;margin-bottom:6px">
     <div id="txlist"></div>
     <div class="bar"><button id="save">${t('saveAll')}</button><span class="msg" id="smsg">${esc(t('txChanged', changed()))}</span></div></div>`;
@@ -506,7 +506,6 @@ async function paneTexts() {
     list.querySelectorAll('[data-rs]').forEach(b => b.onclick = () => { delete txEdits[txLang][b.dataset.rs]; msg.textContent = t('txChanged', changed()); draw(); });
   };
   draw();
-  pane.querySelectorAll('[data-tl]').forEach(b => b.onclick = () => { txLang = b.dataset.tl; paneTexts(); });
   document.getElementById('txq').oninput = e => { txQ = e.target.value; draw(); };
   document.getElementById('save').onclick = async () => {
     const btn = document.getElementById('save'); btn.disabled = true; msg.textContent = t('saving'); msg.style.color = '';
