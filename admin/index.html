@@ -75,6 +75,8 @@ select{width:100%;font:inherit;font-size:15px;padding:8px 9px;border:1px solid #
 .lang{display:flex;margin-left:auto;border:1.5px solid #c9a15a;border-radius:10px;overflow:hidden;align-self:center}
 .tabs .lang button,.lang button{border:0;border-radius:0;background:#fff8f0;color:#6b1020;padding:7px 10px;font-size:13px;font-weight:700}
 .tabs .lang button.on,.lang button.on{background:#6b1020;color:#f1d79b}
+textarea,input[type=search]{font:inherit;font-size:14px;padding:7px 9px;border:1px solid #c9a15a;border-radius:8px;background:#fff;box-sizing:border-box}
+textarea{resize:vertical}
 </style>
 </head>
 <body>
@@ -101,6 +103,15 @@ let unsubReviews = null, tab = 'reviews', reviews = [];
 const T = {
  "ru": {
   "title": "Админ-панель — ShekerBura",
+  "tabTexts": "Тексты сайта",
+  "txHint": "Выберите язык и исправьте любую надпись. Теги вроде <span> не удаляйте. Нажмите ↺, чтобы вернуть стандартный текст.",
+  "txSearch": "Поиск…",
+  "txGen": "Основные надписи",
+  "txRv": "Отзывы",
+  "txWhy": "Блок «Почему ShekerBura»",
+  "txChanged": "Изменено: {0}",
+  "txReset": "Вернуть стандартный",
+  "txLoading": "Загрузка надписей…",
   "loading": "Загрузка…",
   "loginTitle": "Админ-панель ShekerBura",
   "loginHint": "Войдите аккаунтом администратора.",
@@ -169,6 +180,15 @@ const T = {
  },
  "en": {
   "title": "Admin panel — ShekerBura",
+  "tabTexts": "Site texts",
+  "txHint": "Pick a language and edit any text. Do not remove tags like <span>. Press ↺ to restore the default text.",
+  "txSearch": "Search…",
+  "txGen": "Main texts",
+  "txRv": "Reviews",
+  "txWhy": "“Why ShekerBura” block",
+  "txChanged": "Changed: {0}",
+  "txReset": "Restore default",
+  "txLoading": "Loading texts…",
   "loading": "Loading…",
   "loginTitle": "ShekerBura admin panel",
   "loginHint": "Sign in with the administrator account.",
@@ -237,6 +257,15 @@ const T = {
  },
  "az": {
   "title": "Admin paneli — ShekerBura",
+  "tabTexts": "Sayt mətnləri",
+  "txHint": "Dil seçin və istənilən mətni düzəldin. <span> kimi teqləri silməyin. Standart mətni qaytarmaq üçün ↺ basın.",
+  "txSearch": "Axtar…",
+  "txGen": "Əsas yazılar",
+  "txRv": "Rəylər",
+  "txWhy": "«Niyə ShekerBura» bölməsi",
+  "txChanged": "Dəyişdirilib: {0}",
+  "txReset": "Standartı qaytar",
+  "txLoading": "Mətnlər yüklənir…",
   "loading": "Yüklənir…",
   "loginTitle": "ShekerBura admin paneli",
   "loginHint": "Administrator hesabı ilə daxil olun.",
@@ -345,7 +374,7 @@ function shell(u) {
       <h1>${t('panel')}</h1>
       <div class="hr"><a class="site" href="/">${t('toSite')}</a></div></header>
     <main><div class="tabs">
-      <button data-t="reviews">${t('tabReviews')}</button><button data-t="products">${t('tabProducts')}</button><button data-t="users">${t('tabUsers')}</button>${langSw()}</div>
+      <button data-t="reviews">${t('tabReviews')}</button><button data-t="products">${t('tabProducts')}</button><button data-t="users">${t('tabUsers')}</button><button data-t="texts">${t('tabTexts')}</button>${langSw()}</div>
       <div id="pane"></div></main>`;
   const pm = document.getElementById('pmenu');
   document.getElementById('pbtn').onclick = e => { e.stopPropagation(); pm.classList.toggle('open'); };
@@ -358,7 +387,7 @@ function show(t) {
   tab = t;
   root.querySelectorAll('[data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === t));
   if (unsubReviews) { unsubReviews(); unsubReviews = null; }
-  if (t === 'reviews') paneReviews(); else if (t === 'products') paneProducts(); else paneUsers();
+  if (t === 'reviews') paneReviews(); else if (t === 'products') paneProducts(); else if (t === 'texts') paneTexts(); else paneUsers();
 }
 
 /* ---------- Reviews ---------- */
@@ -409,6 +438,85 @@ async function paneUsers() {
   } catch (e) {
     pane.innerHTML = `<div class="box"><div class="empty">${esc(t('usersDenied', e.code || e.message))}</div></div>`;
   }
+}
+
+
+/* ---------- Site texts ---------- */
+let txDef = null, txEdits = null, txLang = 'ru', txQ = '';
+function loadDefaults() {
+  return new Promise((res, rej) => {
+    const f = document.createElement('iframe'); f.name = 'sb-defaults'; f.style.display = 'none';
+    const to = setTimeout(() => { f.remove(); rej(new Error('timeout')); }, 20000);
+    f.onload = () => {
+      try { const d = JSON.parse(f.contentWindow.eval('JSON.stringify({TXT:TXT,RV:RV,WHY:WHY})')); clearTimeout(to); f.remove(); res(d); }
+      catch (e) { clearTimeout(to); f.remove(); rej(e); }
+    };
+    f.src = '/index.html'; document.body.appendChild(f);
+  });
+}
+function buildFields(d) {
+  const L3 = ['ru', 'en', 'az'], gen = [], rvf = [], why = [];
+  const keys = [...new Set(L3.flatMap(l => Object.keys(d.TXT[l] || {})))];
+  keys.forEach(k => {
+    const v = {}; L3.forEach(l => v[l] = (d.TXT[l] || {})[k]);
+    if (typeof v.ru !== 'string' || v.ru.indexOf('<svg') === 0) return;
+    gen.push({ k, v });
+  });
+  [...new Set(L3.flatMap(l => Object.keys(d.RV[l] || {})))].forEach(k => {
+    const v = {}; L3.forEach(l => v[l] = (d.RV[l] || {})[k]);
+    if (typeof v.ru === 'string') rvf.push({ k: 'rv.' + k, v });
+  });
+  d.WHY.forEach((w, i) => ['t', 'p'].forEach(x => { const v = {}; L3.forEach(l => v[l] = (w[x] || {})[l]); why.push({ k: 'why.' + i + '.' + x, v }); }));
+  return [['txGen', gen], ['txRv', rvf], ['txWhy', why]];
+}
+async function paneTexts() {
+  const pane = document.getElementById('pane');
+  pane.innerHTML = '<div class="box"><div class="empty">' + t('txLoading') + '</div></div>';
+  try {
+    if (!txDef) txDef = buildFields(await loadDefaults());
+    if (!txEdits) {
+      const sn = await getDoc(doc(db, 'catalog', 'texts')), sv = sn.exists() ? sn.data() : {};
+      txEdits = { ru: { ...(sv.ru || {}) }, en: { ...(sv.en || {}) }, az: { ...(sv.az || {}) } };
+    }
+  } catch (e) { pane.innerHTML = `<div class="box"><div class="empty">${t('error')}${esc(e.code || e.message)}</div></div>`; return; }
+  const cur = (f) => { const e = txEdits[txLang][f.k]; return typeof e === 'string' && e ? e : (f.v[txLang] || ''); };
+  const changed = () => Object.values(txEdits).reduce((n, o) => n + Object.keys(o).length, 0);
+  pane.innerHTML = `<div class="box"><div class="meta">${esc(t('txHint'))}</div>
+    <div class="lang" style="margin:10px 0">${['ru', 'en', 'az'].map(l => `<button data-tl="${l}" class="${l === txLang ? 'on' : ''}">${l.toUpperCase()}</button>`).join('')}</div>
+    <input type="search" id="txq" placeholder="${esc(t('txSearch'))}" value="${esc(txQ)}" style="width:100%;margin-bottom:6px">
+    <div id="txlist"></div>
+    <div class="bar"><button id="save">${t('saveAll')}</button><span class="msg" id="smsg">${esc(t('txChanged', changed()))}</span></div></div>`;
+  const list = document.getElementById('txlist'), msg = document.getElementById('smsg');
+  const draw = () => {
+    const q = txQ.trim().toLowerCase();
+    list.innerHTML = txDef.map(([g, arr]) => {
+      const rows = arr.filter(f => !q || f.k.toLowerCase().includes(q) || cur(f).toLowerCase().includes(q));
+      return rows.length ? `<h2>${t(g)}</h2>` + rows.map(f => {
+        const mod = typeof txEdits[txLang][f.k] === 'string' && txEdits[txLang][f.k] && txEdits[txLang][f.k] !== f.v[txLang];
+        return `<div class="item" style="display:block"><label>${esc(f.k)}${mod ? ' ✎' : ''}${txLang !== 'ru' && f.v.ru ? `<span class="meta" style="display:block;font-weight:400">RU: ${esc(f.v.ru.replace(/<[^>]+>/g, ''))}</span>` : ''}</label>
+          <div style="display:flex;gap:6px;align-items:flex-start"><textarea data-k="${esc(f.k)}" rows="${Math.min(6, Math.max(1, Math.ceil(cur(f).length / 38)))}" style="flex:1;width:100%">${esc(cur(f))}</textarea>
+          <button class="ghost" data-rs="${esc(f.k)}" title="${esc(t('txReset'))}" aria-label="${esc(t('txReset'))}">↺</button></div></div>`;
+      }).join('') : '';
+    }).join('');
+    list.querySelectorAll('textarea').forEach(ta => ta.oninput = () => {
+      const f = txDef.flatMap(x => x[1]).find(x => x.k === ta.dataset.k);
+      if (ta.value === (f.v[txLang] || '') || !ta.value) delete txEdits[txLang][f.k]; else txEdits[txLang][f.k] = ta.value;
+      msg.textContent = t('txChanged', changed()); msg.style.color = '';
+    });
+    list.querySelectorAll('[data-rs]').forEach(b => b.onclick = () => { delete txEdits[txLang][b.dataset.rs]; msg.textContent = t('txChanged', changed()); draw(); });
+  };
+  draw();
+  pane.querySelectorAll('[data-tl]').forEach(b => b.onclick = () => { txLang = b.dataset.tl; paneTexts(); });
+  document.getElementById('txq').oninput = e => { txQ = e.target.value; draw(); };
+  document.getElementById('save').onclick = async () => {
+    const btn = document.getElementById('save'); btn.disabled = true; msg.textContent = t('saving'); msg.style.color = '';
+    try {
+      const out = {}; ['ru', 'en', 'az'].forEach(l => { out[l] = {}; Object.keys(txEdits[l]).forEach(k => { const v = txEdits[l][k]; if (typeof v === 'string' && v.trim()) out[l][k] = v; }); });
+      await setDoc(doc(db, 'catalog', 'texts'), out);
+      msg.textContent = t('savedSite'); msg.style.color = '#2f6b3a';
+    } catch (e) { msg.textContent = t('error') + (e.code || e.message); msg.style.color = '#a4262c'; }
+    btn.disabled = false;
+  };
 }
 
 /* ---------- Products ---------- */

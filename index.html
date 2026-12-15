@@ -930,10 +930,24 @@ function applyCustom(data){
   });
   for (let i = favs.length - 1; i >= 0; i--) if (!ALL[favs[i]]) favs.splice(i, 1);
 }
+function applyTexts(tx){
+  if (!tx || window.name === 'sb-defaults') return;
+  ['ru','en','az'].forEach(l => {
+    const o = tx[l]; if (!o || typeof o !== 'object') return;
+    Object.keys(o).forEach(k => {
+      const v = o[k]; if (typeof v !== 'string' || !v) return;
+      let m;
+      if (k.indexOf('rv.') === 0){ if (RV[l]) RV[l][k.slice(3)] = v; }
+      else if ((m = k.match(/^why\.(\d+)\.([tp])$/))){ const w = WHY[+m[1]]; if (w && w[m[2]]) w[m[2]][l] = v; }
+      else if (TXT[l]) TXT[l][k] = v;
+    });
+  });
+}
 async function loadCatalog(){
   try {
     if (window.FB && FB.getCatalog){
-      const [ovr, custom] = await Promise.all([FB.getCatalog(), FB.getCustom ? FB.getCustom().catch(() => null) : null]);
+      const [ovr, custom, texts] = await Promise.all([FB.getCatalog(), FB.getCustom ? FB.getCustom().catch(() => null) : null, FB.getTexts ? FB.getTexts().catch(() => null) : null]);
+      applyTexts(texts);
       if (custom) applyCustom(custom);
       applyCatalog(ovr);
       rerender();
@@ -1253,6 +1267,7 @@ try {
       const u = auth.currentUser, fu = window.FBUSER || {};
       return addDoc(collection(db, 'reviews'), { approved: false, uid: u.uid, name: fu.name || u.displayName || u.email || '', photo: u.photoURL || '', avatar: fu.avatar || '', text, ...(image ? { image } : {}), createdAt: serverTimestamp() });
     },
+    getTexts: async () => { const sn = await getDoc(doc(db, 'catalog', 'texts')); return sn.exists() ? sn.data() : null; },
     getCatalog: async () => { const sn = await getDoc(doc(db, 'catalog', 'overrides')); return sn.exists() ? sn.data() : null; },
     getCustom: async () => {
       const [c, p] = await Promise.all([getDocs(collection(db, 'categories')), getDocs(collection(db, 'products'))]);
