@@ -508,6 +508,21 @@ function buildFields(d) {
   d.WHY.forEach((w, i) => ['t', 'p'].forEach(x => { const v = {}; L3.forEach(l => v[l] = (w[x] || {})[l]); why.push({ k: 'why.' + i + '.' + x, v }); }));
   return [['txGen', gen], ['txRv', rvf], ['txWhy', why]];
 }
+const TXG = [
+  ['home', {ru:'Главная', en:'Home', az:'Ana səhifə'}, ['eyebrow','h1','sub','explore','sections','open','popular','home','variants','seal']],
+  ['why', {ru:'Почему мы / О нас', en:'About us', az:'Haqqımızda'}, ['why','why.*']],
+  ['menu', {ru:'Меню и шапка', en:'Menu & header', az:'Menyu'}, ['account','signin','about','profile','catalog','support','languages']],
+  ['contacts', {ru:'Контакты и футер', en:'Contacts & footer', az:'Əlaqə'}, ['contacts','addr','route','hoursT','hours','rights']],
+  ['cart', {ru:'Корзина и заказ', en:'Cart & order', az:'Səbət'}, ['cart','emptyCart','toSections','toWa','waGreet','remove','waHello','waPc','waAsk']],
+  ['fav', {ru:'Любимые', en:'Favorites', az:'Sevimlilər'}, ['fav','favLead','favEmpty','toCartBtn','orderAllWa','keepChoosing','favHello','favAdd']],
+  ['rv', {ru:'Отзывы', en:'Reviews', az:'Rəylər'}, ['rv.*']],
+  ['acc', {ru:'Вход и профиль', en:'Login & profile', az:'Giriş və profil'}, ['*']]
+];
+let txGroup = 'home';
+function txGroupOf(k) {
+  for (const [id, , keys] of TXG) if (id !== 'acc' && keys.some(x => x === k || (x.endsWith('.*') && k.startsWith(x.slice(0, -1))))) return id;
+  return 'acc';
+}
 async function paneTexts() {
   const pane = document.getElementById('pane');
   pane.innerHTML = '<div class="box"><div class="empty">' + t('txLoading') + '</div></div>';
@@ -521,16 +536,24 @@ async function paneTexts() {
   txLang = LANG;
   const cur = (f) => { const e = txEdits[txLang][f.k]; return typeof e === 'string' && e ? e : (f.v[txLang] || ''); };
   const changed = () => Object.values(txEdits).reduce((n, o) => n + Object.keys(o).length, 0);
+  const allF = txDef.flatMap(x => x[1]);
+  const gTabs = () => TXG.map(([id, nm]) => {
+    const n = allF.filter(f => txGroupOf(f.k) === id && typeof txEdits[txLang][f.k] === 'string' && txEdits[txLang][f.k] && txEdits[txLang][f.k] !== f.v[txLang]).length;
+    return `<button type="button" data-g="${id}" class="${id === txGroup ? 'on' : ''}">${esc(nm[LANG] || nm.ru)}${n ? ' ✎' + n : ''}</button>`;
+  }).join('');
   pane.innerHTML = `<div class="box"><div class="meta">${esc(t('txHint'))}</div>
+    <div class="tabs" id="txg" style="margin:8px 0">${gTabs()}</div>
     <input type="search" id="txq" placeholder="${esc(t('txSearch'))}" value="${esc(txQ)}" style="width:100%;margin-bottom:6px">
     <div id="txlist"></div>
     <div class="bar"><button id="save">${t('saveAll')}</button><span class="msg" id="smsg">${esc(t('txChanged', changed()))}</span></div></div>`;
   const list = document.getElementById('txlist'), msg = document.getElementById('smsg');
   const draw = () => {
     const q = txQ.trim().toLowerCase();
-    list.innerHTML = txDef.map(([g, arr]) => {
-      const rows = arr.filter(f => !q || f.k.toLowerCase().includes(q) || cur(f).toLowerCase().includes(q));
-      return rows.length ? `<h2>${t(g)}</h2>` + rows.map(f => {
+    document.getElementById('txg').innerHTML = gTabs();
+    document.querySelectorAll('#txg [data-g]').forEach(b => b.onclick = () => { txGroup = b.dataset.g; txQ = ''; document.getElementById('txq').value = ''; draw(); });
+    list.innerHTML = [[null, allF]].map(([g, arr]) => {
+      const rows = arr.filter(f => q ? (f.k.toLowerCase().includes(q) || cur(f).toLowerCase().includes(q)) : txGroupOf(f.k) === txGroup);
+      return rows.length ? rows.map(f => {
         const mod = typeof txEdits[txLang][f.k] === 'string' && txEdits[txLang][f.k] && txEdits[txLang][f.k] !== f.v[txLang];
         return `<div class="item" style="display:block"><label>${esc(f.k)}${mod ? ' ✎' : ''}${txLang !== 'ru' && f.v.ru ? `<span class="meta" style="display:block;font-weight:400">RU: ${esc(f.v.ru.replace(/<[^>]+>/g, ''))}</span>` : ''}</label>
           <div style="display:flex;gap:6px;align-items:flex-start"><textarea data-k="${esc(f.k)}" rows="${Math.min(6, Math.max(1, Math.ceil(cur(f).length / 38)))}" style="flex:1;width:100%">${esc(cur(f))}</textarea>
