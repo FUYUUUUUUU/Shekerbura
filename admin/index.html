@@ -167,6 +167,12 @@ const T = {
   "catLoading": "Загрузка каталога…",
   "priceHint": "Цена в манатах (₼). Пустая цена — цена на сайте не показывается. «Скрыть» убирает товар с сайта. Пустое название — остаётся стандартное.",
   "nameRu": "Название (рус)",
+  "nameAr": "Название (араб.)",
+  "trLabel": "Автоперевод",
+  "trBtn": "Перевести",
+  "trPh": "Напишите слово на любом языке…",
+  "trBusy": "Перевожу…",
+  "trFail": "Не удалось перевести",
   "nameEn": "Name (English)",
   "nameAz": "Ad (Azərbaycan)",
   "asOrig": "как в оригинале",
@@ -255,6 +261,12 @@ const T = {
   "nameRu": "Name (Russian)",
   "nameEn": "Name (English)",
   "nameAz": "Name (Azerbaijani)",
+  "nameAr": "Name (Arabic)",
+  "trLabel": "Auto-translate",
+  "trBtn": "Translate",
+  "trPh": "Type a word in any language…",
+  "trBusy": "Translating…",
+  "trFail": "Translation failed",
   "asOrig": "as in the original",
   "price": "Price, ₼",
   "hideSite": "Hide from site",
@@ -341,6 +353,12 @@ const T = {
   "nameRu": "Ad (rus)",
   "nameEn": "Ad (ingilis)",
   "nameAz": "Ad (Azərbaycan)",
+  "nameAr": "الاسم (العربية)",
+  "trLabel": "Avtomatik tərcümə",
+  "trBtn": "Tərcümə et",
+  "trPh": "Sözü istənilən dildə yazın…",
+  "trBusy": "Tərcümə olunur…",
+  "trFail": "Tərcümə alınmadı",
   "asOrig": "orijinaldakı kimi",
   "price": "Qiymət, ₼",
   "hideSite": "Saytdan gizlət",
@@ -664,11 +682,13 @@ async function paneProducts() {
       const o = ovr[it.id] || {}, n = o.name || {};
       return `<div class="item" data-id="${esc(it.id)}">
         <img src="/img/${esc(it.id)}.webp" alt="" onerror="this.style.visibility='hidden'">
-        <div><div class="fields">
+        <div data-trbox><div class="fields">
           <div><label>${t('nameRu')}</label><input type="text" data-f="ru" value="${esc(n.ru || '')}" placeholder="${esc(it.name.ru)}"></div>
           <div><label>${t('nameEn')}</label><input type="text" data-f="en" value="${esc(n.en || '')}" placeholder="${esc(it.name.en)}"></div>
           <div><label>${t('nameAz')}</label><input type="text" data-f="az" value="${esc(n.az || '')}" placeholder="${t('asOrig')}"></div>
+          <div><label>${t('nameAr')}</label><input type="text" data-f="ar" dir="rtl" value="${esc(n.ar || '')}" placeholder="${esc(it.name.ar || t('asOrig'))}"></div>
           <div><label>${t('price')}</label><input type="number" min="0" step="0.1" data-f="price" value="${o.price > 0 ? esc(o.price) : ''}"></div></div>
+          ${trCell()}
           <label class="hid"><input type="checkbox" data-f="hidden" ${o.hidden ? 'checked' : ''}> ${t('hideSite')}</label></div></div>`;
     }).join('')).join('') +
     `<div class="bar"><button id="save">${t('saveAll')}</button><span class="msg" id="smsg"></span>
@@ -685,7 +705,7 @@ async function paneProducts() {
     pane.querySelectorAll('.item').forEach(el => {
       const id = el.dataset.id, g = f => el.querySelector(`[data-f="${f}"]`);
       const e = {}, name = {};
-      ['ru', 'en', 'az'].forEach(l => { const v = g(l).value.trim(); if (v) name[l] = v; });
+      ['ru', 'en', 'az', 'ar'].forEach(l => { const v = g(l).value.trim(); if (v) name[l] = v; });
       if (Object.keys(name).length) e.name = name;
       const p = parseFloat(g('price').value.replace(',', '.'));
       if (p > 0) e.price = Math.round(p * 100) / 100;
@@ -723,12 +743,44 @@ function readPhoto(file) {
     img.src = url;
   });
 }
-const nameFields = p => `<div class="fields">
-  <div><label>${t('nameRu')}</label><input type="text" id="${p}ru" maxlength="80"></div>
-  <div><label>${t('nameEn')}</label><input type="text" id="${p}en" maxlength="80"></div>
-  <div><label>${t('nameAz')}</label><input type="text" id="${p}az" maxlength="80"></div></div>`;
+/* ---------- Auto-translate cell ---------- */
+const trCell = () => `<div class="trcell" style="margin:8px 0"><label>${t('trLabel')}</label>
+  <div style="display:flex;gap:6px"><input type="text" class="trin" placeholder="${esc(t('trPh'))}" style="flex:1" maxlength="80">
+  <button type="button" class="ghost trbtn">${t('trBtn')}</button></div><span class="meta trmsg"></span></div>`;
+function trDetect(s) {
+  if (/[\u0600-\u06FF]/.test(s)) return 'ar';
+  if (/[а-яёА-ЯЁ]/.test(s)) return 'ru';
+  if (/[əğışöüçƏĞİŞÖÜÇ]/.test(s)) return 'az';
+  return 'en';
+}
+async function trOne(q, from, to) {
+  const r = await fetch('https://api.mymemory.translated.net/get?q=' + encodeURIComponent(q) + '&langpair=' + from + '|' + to);
+  const j = await r.json();
+  const x = j && j.responseData && j.responseData.translatedText;
+  if (!x || /MYMEMORY|INVALID/i.test(x)) throw new Error('tr');
+  return x.replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest && e.target.closest('.trbtn'); if (!b) return;
+  const box = b.closest('[data-trbox]'), inp = box.querySelector('.trin'), msg = box.querySelector('.trmsg');
+  const q = inp.value.trim(); if (!q) return;
+  const from = trDetect(q), all = ['ru', 'en', 'az', 'ar'];
+  b.disabled = true; msg.textContent = t('trBusy');
+  try {
+    const res = await Promise.all(all.map(l => l === from ? Promise.resolve(q) : trOne(q, from, l)));
+    all.forEach((l, i) => { const f = box.querySelector('[data-f="' + l + '"]'); if (f) f.value = res[i]; });
+    msg.textContent = '✓';
+  } catch (err) { msg.textContent = t('trFail'); }
+  b.disabled = false;
+});
+
+const nameFields = p => `<div data-trbox><div class="fields">
+  <div><label>${t('nameRu')}</label><input type="text" id="${p}ru" data-f="ru" maxlength="80"></div>
+  <div><label>${t('nameEn')}</label><input type="text" id="${p}en" data-f="en" maxlength="80"></div>
+  <div><label>${t('nameAz')}</label><input type="text" id="${p}az" data-f="az" maxlength="80"></div>
+  <div><label>${t('nameAr')}</label><input type="text" id="${p}ar" data-f="ar" dir="rtl" maxlength="80"></div></div>${trCell()}</div>`;
 const val = id => document.getElementById(id).value.trim();
-const names = p => { const n = {}; ['ru', 'en', 'az'].forEach(l => { const v = val(p + l); if (v) n[l] = v; }); return n; };
+const names = p => { const n = {}; ['ru', 'en', 'az', 'ar'].forEach(l => { const v = val(p + l); if (v) n[l] = v; }); return n; };
 
 async function loadCustom() {
   const [c, p] = await Promise.all([getDocs(collection(db, 'categories')), getDocs(collection(db, 'products'))]);
