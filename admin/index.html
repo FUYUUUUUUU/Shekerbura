@@ -769,7 +769,9 @@ async function trMyMemory(q, from, to) {
   return x.replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&');
 }
 async function trOne(q, from, to) {
-  try { return await trGoogle(q, from, to); } catch (e1) { return await trMyMemory(q, from, to); }
+  try { return await trGoogle(q, from, to); } catch (e1) {
+    try { return await trMyMemory(q, from, to); } catch (e2) { throw new Error('G:' + (e1 && e1.message) + ' M:' + (e2 && e2.message)); }
+  }
 }
 document.addEventListener('input', e => {
   const inp = e.target.closest && e.target.closest('.trin'); if (!inp) return;
@@ -792,7 +794,8 @@ document.addEventListener('click', async e => {
   const res = await Promise.allSettled(all.map(l => l === from ? Promise.resolve(q) : trOne(q, from, l)));
   let bad = 0;
   all.forEach((l, i) => { const f = box.querySelector('[data-f="' + l + '"]'); if (res[i].status === 'fulfilled') { if (f) f.value = res[i].value; } else bad++; });
-  msg.textContent = bad === 0 ? '✓' : (bad === all.length - 1 ? t('trFail') : '✓ (' + bad + ' ✗)');
+  const why = (res.find(r => r.status === 'rejected') || {}).reason;
+  msg.textContent = bad === 0 ? '✓' : (bad === all.length - 1 ? t('trFail') : '✓ (' + bad + ' ✗)') + (why ? ' [' + (why.message || why) + ']' : '');
   b.disabled = false;
 });
 
