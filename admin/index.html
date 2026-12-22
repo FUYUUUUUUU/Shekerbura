@@ -771,6 +771,18 @@ async function trMyMemory(q, from, to) {
 async function trOne(q, from, to) {
   try { return await trGoogle(q, from, to); } catch (e1) { return await trMyMemory(q, from, to); }
 }
+document.addEventListener('input', e => {
+  const inp = e.target.closest && e.target.closest('.trin'); if (!inp) return;
+  clearTimeout(inp._tm);
+  if (inp.value.trim().length < 2) return;
+  inp._tm = setTimeout(() => { const b = inp.closest('[data-trbox]').querySelector('.trbtn'); if (b && !b.disabled) b.click(); }, 900);
+});
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return;
+  const inp = e.target.closest && e.target.closest('.trin'); if (!inp) return;
+  e.preventDefault(); clearTimeout(inp._tm);
+  const b = inp.closest('[data-trbox]').querySelector('.trbtn'); if (b && !b.disabled) b.click();
+});
 document.addEventListener('click', async e => {
   const b = e.target.closest && e.target.closest('.trbtn'); if (!b) return;
   const box = b.closest('[data-trbox]'), inp = box.querySelector('.trin'), msg = box.querySelector('.trmsg');
