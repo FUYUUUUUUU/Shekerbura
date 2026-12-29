@@ -1831,6 +1831,18 @@ footer .hrs{background:none!important;border:0!important;box-shadow:none!importa
 .hc-time{position:absolute;left:0;right:0;top:41.5%;text-align:center;font:700 11.8cqw/1 'Cormorant Garamond',serif;color:#5a0b18;white-space:nowrap;padding-left:2.5cqw}
 .hc-sub{position:absolute;left:18%;right:18%;top:68%;text-align:center;font:italic 700 5.9cqw/1.1 'Cormorant Garamond',serif;color:#5a0b18}
 .hc-sub.long{font-size:4.6cqw;left:12%;right:16%;white-space:nowrap}
+/* ornate contact tiles (match hours card) */
+footer .ct,footer .mapcard{position:relative;background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 16' preserveAspectRatio='none'><path d='M0 16V8C35 1 70 14 120 8s60-6 80-2v10z' fill='%236b1020'/><path d='M0 8C35 1 70 14 120 8s60-6 80-2' fill='none' stroke='%23c9a15a' stroke-width='1.6'/></svg>") bottom/100% 14px no-repeat,linear-gradient(180deg,#fdefd9,#f7dfbd)!important;border:2px solid #d4a455!important;border-radius:26px!important;padding:16px 16px 26px!important;box-shadow:inset 0 0 0 3px #fbe8cc,inset 0 0 0 4px rgba(201,161,90,.6),0 6px 14px rgba(74,11,20,.14)!important}
+footer .ct::after,footer .mapcard::after{content:"";position:absolute;top:-14px;left:50%;width:36px;height:24px;margin-left:-18px;background:url(img/orn.webp) center/contain no-repeat;pointer-events:none}
+footer .ct .ic,footer .mc-pin{background:#6b1020!important;border:2px solid #c9a15a!important;box-shadow:0 0 0 3px rgba(241,215,155,.55)}
+footer .ct b,footer .mc-txt b{font-family:'Cormorant Garamond',serif!important;font-weight:700!important;font-size:21px!important;line-height:1.15;color:#5a0b18!important}
+footer .ctc.soc .ct b{font-size:20px!important}
+footer .ct small{color:#8a5f1c!important}
+footer .mc-txt small{font-family:'Cormorant Garamond',serif;font-style:italic;font-weight:600;font-size:17px!important;color:#5a0b18!important}
+footer .mc-go{background:#6b1020!important;color:#f1d79b!important;border:1px solid #c9a15a;box-shadow:none!important}
+footer .mc-go svg{stroke:#f1d79b}
+footer .ctc,footer .mapcard,footer .hcard{margin-bottom:20px}
+footer .ctc{gap:20px}
 </style>
 </body>
 </html>
