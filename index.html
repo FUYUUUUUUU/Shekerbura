@@ -469,8 +469,6 @@ const WEIGHT_CATS=new Set(['lokum','minilokum','tea','churchkhela']);
 function isWeightItem(id){return CATS.some(c=>WEIGHT_CATS.has(c.id)&&c.items.some(i=>i.id===id));}
 function weightLabel(g){return g>=1000?(g/1000).toLocaleString(undefined,{maximumFractionDigits:2})+' kg':g+' g';}
 function parseWeight(raw){const v=String(raw||'').trim().toLowerCase().replace(',','.');const m=v.match(/^([0-9]+(?:\.[0-9]+)?)\s*(kg|кг|g|г)?$/);if(!m)return 0;const n=Number(m[1]);if(!Number.isFinite(n)||n<=0)return 0;if(m[2]==='kg'||m[2]==='кг')return Math.round(n*1000);if(m[2]==='g'||m[2]==='г')return Math.round(n);return Number.isInteger(n)&&n<=50?Math.round(n*1000):Math.round(n);}
-CATS.forEach(c=>{if(WEIGHT_CATS.has(c.id))c.items.forEach(i=>{if(typeof cart[i.id]==='number'&&cart[i.id]>0&&cart[i.id]<100)cart[i.id]*=100;});});
-lsSet('sb_cart',cart);
 
 const WHY = [
   {t:{ru:'Богатый выбор',en:'A rich selection'}, p:{ru:'От рахат-лукума и пахлавы до чая, мёда и шафрана: всё для сладкого стола в одном месте.',en:'From rahat lokum and pakhlava to tea, honey and saffron: everything for a sweet table in one place.'}},
