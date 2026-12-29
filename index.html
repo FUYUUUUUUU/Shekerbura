@@ -782,7 +782,7 @@ function footerHTML(){
 
 /* ---- Gift box builder ---- */
 let boxSize = 6, boxItems = [];
-const BOX_EXCL = ['saffron','honey','juice','coffee'];
+const BOX_EXCL = ['saffron','honey','juice','coffee','propolis'];
 const BOXCAT = {};
 function boxName(id){ const it = ALL[id]; if (!it) return ''; return BOXCAT[id] === 'tea' ? L(CATS.find(c => c.id === 'tea').name) + ': ' + L(it.name) : L(it.name); }
 function boxPool(){
@@ -802,7 +802,8 @@ function boxInner(){
       ? `<button type="button" class="bx-slot on" data-box-del="${i}" aria-label="${t('boxRemove')}: ${esc(boxName(id))}">${boxThumb(ALL[id])}<span class="bx-x">×</span></button>`
       : `<span class="bx-slot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 6v12M6 12h12"/></svg></span>`;
   }
-  const pool = _pool.map(it => `<button type="button" class="bx-pick" data-box-add="${it.id}" aria-label="${t('boxAdd')}: ${esc(boxName(it.id))}">${boxThumb(it)}<span>${esc(boxName(it.id))}</span></button>`).join('');
+  const grp = []; _pool.forEach(it => { const cid = BOXCAT[it.id]; let g = grp[grp.length - 1]; if (!g || g.cid !== cid) { g = {cid, items: []}; grp.push(g); } g.items.push(it); });
+  const pool = grp.map(g => { const c = CATS.find(x => x.id === g.cid); return `<div class="bx-grp"><div class="bx-gl">${esc(L(c.name))}</div><div class="bx-gi">${g.items.map(it => `<button type="button" class="bx-pick" data-box-add="${it.id}" aria-label="${t('boxAdd')}: ${esc(boxName(it.id))}">${boxThumb(it)}<span>${esc(L(it.name))}</span></button>`).join('')}</div></div>`; }).join('');
   const full = boxItems.length >= boxSize;
   return `<div class="bx-sizes">${sizes}</div>
     <div class="bx-box bx-g${boxSize}">${slots}</div>
@@ -1843,6 +1844,11 @@ footer .mc-go{background:#6b1020!important;color:#f1d79b!important;border:1px so
 footer .mc-go svg{stroke:#f1d79b}
 footer .ctc,footer .mapcard,footer .hcard{margin-bottom:20px}
 footer .ctc{gap:20px}
+.bx-picks{gap:0!important;align-items:flex-start;padding-top:6px!important}
+.bx-grp{flex:none;display:flex;flex-direction:column;gap:8px}
+.bx-grp + .bx-grp{margin-inline-start:24px;padding-inline-start:24px;border-inline-start:2px solid #e3c99b}
+.bx-gl{position:sticky;inset-inline-start:0;align-self:flex-start;font:700 20px/1 'Cormorant Garamond',serif;color:#5a0b18;letter-spacing:.02em}
+.bx-gi{display:flex;gap:10px}
 </style>
 </body>
 </html>
