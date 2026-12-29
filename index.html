@@ -1884,6 +1884,29 @@ footer .ctc{gap:20px}
 .bx-grp + .bx-grp{margin-inline-start:24px;padding-inline-start:24px;border-inline-start:2px solid #e3c99b}
 .bx-gl{position:sticky;inset-inline-start:0;align-self:flex-start;font:700 20px/1 'Cormorant Garamond',serif;color:#5a0b18;letter-spacing:.02em}
 .bx-gi{display:flex;gap:10px}
+
+/* Mobile polish: compact weight controls and a fully visible floating header */
+@media(max-width:600px){
+  .topbar{top:12px!important;left:8px!important;right:8px!important;height:58px!important;z-index:100!important;transform:translateZ(0)}
+  main{padding-top:118px!important}
+  .logo{height:38px!important}
+  .menu-btn{width:42px!important;height:42px!important}
+  .icon-btn{width:38px!important;height:42px!important}
+  .items{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}
+  .item-card{min-width:0!important;padding:12px 8px 14px!important}
+  .item-card .photo{width:min(122px,78%)!important;height:auto!important;aspect-ratio:1!important}
+  .item-card h3{width:100%;font-size:clamp(15px,4.2vw,19px)!important;overflow-wrap:anywhere}
+  .weight-ctl{position:static!important;width:100%!important;min-width:0!important;box-sizing:border-box!important;display:flex!important;justify-content:center!important;align-items:center!important;gap:5px!important;margin:8px 0 0!important;padding:6px 4px!important;border:1px solid #e3c99b!important;border-radius:16px!important;background:#f7eadb!important;box-shadow:0 3px 9px rgba(74,11,20,.08)!important}
+  .weight-ctl button{width:30px!important;height:30px!important;min-width:30px!important;border:1px solid #c9a15a!important;border-radius:50%!important;background:#6b1020!important;color:#f1d79b!important;font-size:20px!important;line-height:1!important}
+  .weight-ctl .weight-value{width:52px!important;max-width:52px!important;min-width:0!important;padding:5px 2px!important;border:1px solid #e3c99b!important;border-radius:9px!important;background:#fff!important;color:#4a0b14!important;font:bold 16px Arial,sans-serif!important}
+  .weight-ctl .weight-unit{min-width:12px!important;color:#a87a2f!important;font:bold 13px Arial,sans-serif!important}
+  .cart-row{gap:8px!important;padding:10px!important;flex-wrap:wrap}
+  .cart-row .nm{min-width:80px;font-size:15px!important}
+  .cart-weight{gap:5px!important}
+  .cart-weight .weight-value{width:52px!important}
+  footer .ctc{gap:14px!important}
+  footer .ct{min-height:66px!important}
+}
 </style>
 </body>
 </html>
