@@ -791,24 +791,27 @@ function footerHTML(){
 
 /* ---- Gift box builder ---- */
 let boxSize = 6, boxItems = [];
-const BOX_CATS = ['lokum','minilokum','pakhlava','shekerbura','churchkhela'];
+const BOX_EXCL = ['saffron','honey','juice','coffee'];
+const BOXCAT = {};
+function boxName(id){ const it = ALL[id]; if (!it) return ''; return BOXCAT[id] === 'tea' ? L(CATS.find(c => c.id === 'tea').name) + ': ' + L(it.name) : L(it.name); }
 function boxPool(){
   const seen = {}, out = [];
-  CATS.filter(c => BOX_CATS.indexOf(c.id) >= 0).forEach(c => (c.items || []).forEach(it => { if (ALL[it.id] && !ALL[it.id].hidden && !seen[it.id]) { seen[it.id] = 1; out.push(ALL[it.id]); } }));
+  CATS.filter(c => BOX_EXCL.indexOf(c.id) < 0).forEach(c => (c.items || []).forEach(it => { if (ALL[it.id] && !ALL[it.id].hidden && !seen[it.id]) { seen[it.id] = 1; BOXCAT[it.id] = c.id; out.push(ALL[it.id]); } }));
   return out;
 }
 function boxThumb(it){ return `<span class="bx-th">${it.emoji || ''}<img src="${imgSrc(it.id)}" alt="" onerror="this.remove()"></span>`; }
 function boxInner(){
+  const _pool = boxPool();
   boxItems = boxItems.filter(id => ALL[id]).slice(0, boxSize);
   const sizes = [4, 6, 9].map(n => `<button type="button" class="pill${n === boxSize ? ' on' : ''}" data-box-size="${n}">${n} ${t('boxPcs')}</button>`).join('');
   let slots = '';
   for (let i = 0; i < boxSize; i++) {
     const id = boxItems[i];
     slots += id
-      ? `<button type="button" class="bx-slot on" data-box-del="${i}" aria-label="${t('boxRemove')}: ${esc(L(ALL[id].name))}">${boxThumb(ALL[id])}<span class="bx-x">×</span></button>`
+      ? `<button type="button" class="bx-slot on" data-box-del="${i}" aria-label="${t('boxRemove')}: ${esc(boxName(id))}">${boxThumb(ALL[id])}<span class="bx-x">×</span></button>`
       : `<span class="bx-slot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 6v12M6 12h12"/></svg></span>`;
   }
-  const pool = boxPool().map(it => `<button type="button" class="bx-pick" data-box-add="${it.id}" aria-label="${t('boxAdd')}: ${esc(L(it.name))}">${boxThumb(it)}<span>${esc(L(it.name))}</span></button>`).join('');
+  const pool = _pool.map(it => `<button type="button" class="bx-pick" data-box-add="${it.id}" aria-label="${t('boxAdd')}: ${esc(boxName(it.id))}">${boxThumb(it)}<span>${esc(boxName(it.id))}</span></button>`).join('');
   const full = boxItems.length >= boxSize;
   return `<div class="bx-sizes">${sizes}</div>
     <div class="bx-box bx-g${boxSize}">${slots}</div>
@@ -819,7 +822,7 @@ function boxInner(){
 }
 function boxWaLink(){
   const cnt = {}; boxItems.forEach(id => cnt[id] = (cnt[id] || 0) + 1);
-  const lines = Object.keys(cnt).map(id => `• ${L(ALL[id].name)} × ${cnt[id]}`).join('\n');
+  const lines = Object.keys(cnt).map(id => `• ${boxName(id)} × ${cnt[id]}`).join('\n');
   return `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(t('boxHello').replace('{n}', boxSize) + '\n' + lines + '\n\n' + t('waAsk'))}`;
 }
 function boxView(){
