@@ -657,6 +657,7 @@ function requestReveal(){ if (!revealTick){ revealTick = true; requestAnimationF
 window.addEventListener('scroll', requestReveal, {passive:true});
 window.addEventListener('resize', requestReveal);
 function setupReveal(){
+  if (typeof boxRefresh === 'function') boxRefresh();
   revealEls = Array.from(document.querySelectorAll('.reveal'));
   if (matchMedia('(prefers-reduced-motion: reduce)').matches){ revealEls.forEach(e => e.classList.add('in')); return; }
   revealCheck();
@@ -765,15 +766,15 @@ function footerHTML(){
       <span class="mc-txt"><b>ShekerBura SweetHouse</b><small>${t('addr')}</small></span>
       <span class="mc-go">${t('openMaps')} ${SVGI.ext}</span>
     </a>
-    <div class="ctc reveal">
-      <a class="ct" href="tel:+994704393737"><span class="ic">${SVGI.phone}</span><span><small>${t('cPhone')}</small><b dir="ltr">+994 70 439 37 37</b></span></a>
-      <a class="ct" href="https://wa.me/994704393737?text=${encodeURIComponent(t('waGreet'))}" target="_blank" rel="noopener"><span class="ic">${ICON.whatsapp}</span><span><small>WhatsApp</small><b>${t('cWa')}</b></span></a>
-      <a class="ct" href="mailto:sekerbura01@gmail.com"><span class="ic">${SVGI.mail}</span><span><small>${t('cMail')}</small><b>sekerbura01@gmail.com</b></span></a>
+    <div class="ctc">
+      <a class="ct reveal" style="--d:0.00s" href="tel:+994704393737"><span class="ic">${SVGI.phone}</span><span><small>${t('cPhone')}</small><b dir="ltr">+994 70 439 37 37</b></span></a>
+      <a class="ct reveal" style="--d:0.10s" href="https://wa.me/994704393737?text=${encodeURIComponent(t('waGreet'))}" target="_blank" rel="noopener"><span class="ic">${ICON.whatsapp}</span><span><small>WhatsApp</small><b>${t('cWa')}</b></span></a>
+      <a class="ct reveal" style="--d:0.20s" href="mailto:sekerbura01@gmail.com"><span class="ic">${SVGI.mail}</span><span><small>${t('cMail')}</small><b>sekerbura01@gmail.com</b></span></a>
     </div>
-    <div class="ctc soc reveal">
-      <a class="ct" href="${SOCIAL.instagram}" target="_blank" rel="noopener"><span class="ic">${ICON.instagram}</span><b>Instagram</b></a>
-      <a class="ct" href="${SOCIAL.tiktok}" target="_blank" rel="noopener"><span class="ic">${ICON.tiktok}</span><b>TikTok</b></a>
-      <a class="ct wide" href="${SOCIAL.tripadvisor}" target="_blank" rel="noopener"><span class="ic">${ICON.tripadvisor}</span><b>Tripadvisor</b></a>
+    <div class="ctc soc">
+      <a class="ct reveal" style="--d:0.00s" href="${SOCIAL.instagram}" target="_blank" rel="noopener"><span class="ic">${ICON.instagram}</span><b>Instagram</b></a>
+      <a class="ct reveal" style="--d:0.10s" href="${SOCIAL.tiktok}" target="_blank" rel="noopener"><span class="ic">${ICON.tiktok}</span><b>TikTok</b></a>
+      <a class="ct wide reveal" style="--d:.1s" href="${SOCIAL.tripadvisor}" target="_blank" rel="noopener"><span class="ic">${ICON.tripadvisor}</span><b>Tripadvisor</b></a>
     </div>
     <small>${t('rights')}</small>
   </footer>`;
@@ -805,12 +806,14 @@ function boxInner(){
   const grp = []; _pool.forEach(it => { const cid = BOXCAT[it.id]; let g = grp[grp.length - 1]; if (!g || g.cid !== cid) { g = {cid, items: []}; grp.push(g); } g.items.push(it); });
   const pool = grp.map(g => { const c = CATS.find(x => x.id === g.cid); return `<div class="bx-grp"><div class="bx-gl">${esc(L(c.name))}</div><div class="bx-gi">${g.items.map(it => `<button type="button" class="bx-pick" data-box-add="${it.id}" aria-label="${t('boxAdd')}: ${esc(boxName(it.id))}">${boxThumb(it)}<span>${esc(L(it.name))}</span></button>`).join('')}</div></div>`; }).join('');
   const full = boxItems.length >= boxSize;
-  return `<div class="bx-sizes">${sizes}</div>
-    <div class="bx-box bx-g${boxSize}">${slots}</div>
-    <div class="bx-count"><span>${t('boxCount')}: <b>${boxItems.length} / ${boxSize}</b></span>${boxItems.length ? `<button type="button" class="bx-clear" data-box-clear="1">${t('boxClear')}</button>` : ''}</div>
-    <p class="bx-hint">${t('boxPick')}</p>
-    <div class="bx-picks${full ? ' full' : ''}">${pool}</div>
-    <a class="btn bx-send${boxItems.length ? '' : ' off'}" id="boxSend" href="${boxItems.length ? boxWaLink() : '#'}" target="_blank" rel="noopener" ${boxItems.length ? '' : 'aria-disabled="true"'}>${t('boxSend')}</a>`;
+  const sendHref = boxItems.length ? boxWaLink() : '#';
+  return {
+    sizes: sizes,
+    box: slots, boxCls: 'bx-g' + boxSize,
+    count: `<span>${t('boxCount')}: <b>${boxItems.length} / ${boxSize}</b></span>${boxItems.length ? `<button type="button" class="bx-clear" data-box-clear="1">${t('boxClear')}</button>` : ''}`,
+    picks: pool, full: full,
+    sendHref: sendHref, sendOn: boxItems.length > 0
+  };
 }
 function boxWaLink(){
   const cnt = {}; boxItems.forEach(id => cnt[id] = (cnt[id] || 0) + 1);
@@ -821,10 +824,27 @@ function boxView(){
   return `<section class="boxsec" id="box">
     <div class="title reveal"><h2>${t('boxT')}</h2><span></span></div>
     <p class="bx-lead reveal">${t('boxLead')}</p>
-    <div class="bx-card reveal" id="boxWrap">${boxInner()}</div>
+    <div class="bx-card reveal" id="boxWrap">
+      <div class="bx-sizes reveal" id="bxSizes" style="--d:.08s"></div>
+      <div class="bx-box reveal" id="bxBox" style="--d:.16s"></div>
+      <div class="bx-count reveal" id="bxCount" style="--d:.2s"></div>
+      <p class="bx-hint reveal" style="--d:.24s">${t('boxPick')}</p>
+      <div class="bx-picks reveal" id="bxPicks" style="--d:.28s"></div>
+      <a class="btn bx-send reveal" id="boxSend" style="--d:.32s" target="_blank" rel="noopener"></a>
+    </div>
   </section>`;
 }
-function boxRefresh(){ const w = document.getElementById('boxWrap'); if (w) { const sc = w.querySelector('.bx-picks'); const x = sc ? sc.scrollLeft : 0; w.innerHTML = boxInner(); const n = w.querySelector('.bx-picks'); if (n) n.scrollLeft = x; } }
+function boxRefresh(){
+  const d = boxInner(), g = id => document.getElementById(id);
+  if (!g('bxSizes')) return;
+  g('bxSizes').innerHTML = d.sizes;
+  const bx = g('bxBox'); bx.className = 'bx-box reveal in ' + d.boxCls; bx.innerHTML = d.box;
+  g('bxCount').innerHTML = d.count;
+  const pk = g('bxPicks'), x = pk.scrollLeft; pk.classList.toggle('full', d.full); pk.innerHTML = d.picks; pk.scrollLeft = x;
+  const sd = g('boxSend'); sd.href = d.sendHref; sd.classList.toggle('off', !d.sendOn);
+  if (d.sendOn) sd.removeAttribute('aria-disabled'); else sd.setAttribute('aria-disabled', 'true');
+  sd.textContent = t('boxSend');
+}
 document.addEventListener('click', e => {
   const q = sel => e.target.closest && e.target.closest(sel);
   let el;
