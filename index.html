@@ -164,7 +164,13 @@
   .cart-row .thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
   .cart-row .nm{flex:1;font-size:17px}
   .stepper{display:flex;align-items:center;gap:10px}
-  .stepper button{width:36px;height:36px;border-radius:50%;border:1.5px solid var(--gold);background:none;color:var(--gold);font-size:22px;cursor:pointer;line-height:1}
+  .stepper button,.cart-weight button{width:36px;height:36px;border-radius:50%;border:1.5px solid var(--gold);background:none;color:var(--gold);font-size:22px;cursor:pointer;line-height:1}
+  .weight-ctl{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 12px 14px;padding:7px;border:1px solid rgba(212,175,55,.45);border-radius:13px;background:rgba(25,8,8,.55)}
+  .weight-ctl button{width:34px;height:34px;flex:none;border:1px solid var(--gold);border-radius:50%;background:transparent;color:var(--gold);font-size:22px;line-height:1;cursor:pointer}
+  .weight-value{width:82px;min-width:0;border:0;border-bottom:1px solid var(--gold);outline:0;background:transparent;color:var(--cream);font:bold 17px Arial,sans-serif;text-align:center;padding:5px 2px}
+  .weight-unit{min-width:24px;color:var(--gold);font:bold 14px Arial,sans-serif}
+  .cart-weight{display:flex;align-items:center;gap:7px;flex:none}
+  .cart-weight .weight-value{width:66px}
   .stepper button:hover{background:var(--gold);color:var(--black)}
   .stepper span{min-width:22px;text-align:center;font-size:18px}
   .empty{text-align:center;padding:50px 10px}
@@ -459,6 +465,12 @@ const CATS = [
 ];
 const ALL = {};
 CATS.forEach(c => c.items.forEach(i => ALL[i.id] = i));
+const WEIGHT_CATS=new Set(['lokum','minilokum','tea','churchkhela']);
+function isWeightItem(id){return CATS.some(c=>WEIGHT_CATS.has(c.id)&&c.items.some(i=>i.id===id));}
+function weightLabel(g){return g>=1000?(g/1000).toLocaleString(undefined,{maximumFractionDigits:2})+' kg':g+' g';}
+function parseWeight(raw){const v=String(raw||'').trim().toLowerCase().replace(',','.');const m=v.match(/^([0-9]+(?:\.[0-9]+)?)\s*(kg|кг|g|г)?$/);if(!m)return 0;const n=Number(m[1]);if(!Number.isFinite(n)||n<=0)return 0;if(m[2]==='kg'||m[2]==='кг')return Math.round(n*1000);if(m[2]==='g'||m[2]==='г')return Math.round(n);return Number.isInteger(n)&&n<=50?Math.round(n*1000):Math.round(n);}
+CATS.forEach(c=>{if(WEIGHT_CATS.has(c.id))c.items.forEach(i=>{if(typeof cart[i.id]==='number'&&cart[i.id]>0&&cart[i.id]<100)cart[i.id]*=100;});});
+lsSet('sb_cart',cart);
 
 const WHY = [
   {t:{ru:'Богатый выбор',en:'A rich selection'}, p:{ru:'От рахат-лукума и пахлавы до чая, мёда и шафрана: всё для сладкого стола в одном месте.',en:'From rahat lokum and pakhlava to tea, honey and saffron: everything for a sweet table in one place.'}},
@@ -631,7 +643,7 @@ TXT.ar = Object.assign({}, TXT.en, AR_TX);
 const t = k => TXT[lang][k];
 const L = o => o[lang] || o.en || o.ru;
 
-function cartCount(){ return Object.values(cart).reduce((a,b)=>a+b,0); }
+function cartCount(){ return Object.values(cart).filter(v=>Number(v)>0).length; }
 function currentUser(){ return window.FBUSER || null; }
 
 /* ================= HELPERS ================= */
@@ -856,13 +868,13 @@ document.addEventListener('click', e => {
 });
 
 function itemCardHTML(it,i){
-  return `<div class="item-card reveal ${it.id === 'propolis' ? 'propolis-item' : ''}" style="--d:${(i%4)*0.06}s">
-    <button class="fav-btn" data-fav="${it.id}" aria-label="${t('fav')}"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg></button>
-    ${photoHTML(it.id, it.emoji, it.id === 'propolis' ? 'propolis-photo' : '')}
-    <h3>${L(it.name)}</h3>
-    ${it.price ? `<div class="price">${it.price} ₼</div>` : ''}
-    <div class="ctl"><button class="qty-btn minus" data-minus="${it.id}" aria-label="−">−</button><span class="qty-badge hidden" data-q="${it.id}">0</span><button class="qty-btn plus" data-plus="${it.id}" aria-label="+">+</button></div>
-  </div>`;
+  const weighted=isWeightItem(it.id), current=Number(cart[it.id]||0), shown=weighted&&current?weightLabel(current):'100 g';
+  const photo=photoHTML(it.id,it.emoji,it.id==='propolis'?'propolis-photo':'');
+  const heart='<button class="fav-btn" data-fav="'+it.id+'" aria-label="'+t('fav')+'"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg></button>';
+  const controls=weighted
+    ? '<div class="weight-ctl"><button type="button" data-wminus="'+it.id+'">−</button><input class="weight-value" type="text" inputmode="decimal" data-weight-input="'+it.id+'" value="'+shown.replace(/\s*(g|kg)$/,'')+'"><span class="weight-unit" data-wunit="'+it.id+'">'+shown.replace(/^[0-9.,]+\s*/,'')+'</span><button type="button" data-wplus="'+it.id+'">+</button></div>'
+    : '<div class="ctl"><button class="qty-btn minus" data-minus="'+it.id+'">−</button><span class="qty-badge hidden" data-q="'+it.id+'">0</span><button class="qty-btn plus" data-plus="'+it.id+'">+</button></div>';
+  return '<div class="item-card reveal '+(it.id==='propolis'?'propolis-item':'')+'" style="--d:'+(i%4)*0.06+'s">'+heart+photo+'<h3>'+L(it.name)+'</h3>'+(it.price?'<div class="price">'+it.price+' ₼</div>':'')+controls+'</div>';
 }
 const POPULAR = ['pakhlava-hazelnut','sheker-nuts','lokum-strawberry','tea-royal'];
 function favView(){
@@ -899,12 +911,13 @@ function cartView(){
     return `<section class="page"><div class="wrap"><a class="back" data-route="#/">${t('home')}</a>
       <h1>${t('cart')}</h1><div class="empty"><p>${t('emptyCart')}</p><a class="btn" data-route="#/" data-scroll="categories">${t('toSections')}</a></div></div></section>`;
   }
-  const rows = ids.map(id => { const it = ALL[id]; return `
-    <div class="cart-row">
-      <div class="thumb">${it.emoji}<img src="${imgSrc(id)}" alt="" onerror="this.remove()"></div>
-      <div class="nm">${L(it.name)}</div>
-      <div class="stepper"><button data-cminus="${id}">−</button><span>${cart[id]}</span><button data-cplus="${id}">+</button></div>
-    </div>`; }).join('');
+  const rows = ids.map(id => {
+    const it=ALL[id], weighted=isWeightItem(id), shown=weightLabel(Number(cart[id]||0));
+    const controls=weighted
+      ? '<div class="cart-weight"><button data-wminus="'+id+'">−</button><input class="weight-value" type="text" inputmode="decimal" data-weight-input="'+id+'" value="'+shown.replace(/\s*(g|kg)$/,'')+'"><span class="weight-unit" data-wunit="'+id+'">'+shown.replace(/^[0-9.,]+\s*/,'')+'</span><button data-wplus="'+id+'">+</button></div>'
+      : '<div class="stepper"><button data-cminus="'+id+'">−</button><span>'+cart[id]+'</span><button data-cplus="'+id+'">+</button></div>';
+    return '<div class="cart-row"><div class="thumb">'+it.emoji+'<img src="'+imgSrc(id)+'" alt="" onerror="this.remove()"></div><div class="nm">'+L(it.name)+'</div>'+controls+'</div>';
+  }).join('');
   return `<section class="page"><div class="wrap" style="max-width:700px"><a class="back" data-route="#/">${t('home')}</a>
     <h1>${t('cart')}</h1><div style="margin-top:30px">${rows}</div></div></section>
     <div class="wa-bar"><a href="${waLink()}" target="_blank" rel="noopener">${ICON.whatsapp}<span>${t('toWa')}</span></a></div>`;
@@ -912,7 +925,7 @@ function cartView(){
 
 function waLink(){
   const ids = Object.keys(cart).filter(k => cart[k] > 0 && ALL[k]);
-  const lines = ids.map(id => `• ${L(ALL[id].name)} — ${cart[id]} ${t('waPc')}`).join('\n');
+  const lines = ids.map(id => `• ${L(ALL[id].name)} — ${isWeightItem(id) ? weightLabel(Number(cart[id])) : cart[id]+' '+t('waPc')}`).join('\n');
   const text = `${t('waHello')}\n${lines}\n\n${t('waAsk')}`;
   return `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(text)}`;
 }
@@ -1204,11 +1217,12 @@ function refreshCart(){
   fab.classList.toggle('hidden', n === 0 || location.hash === '#/cart');
   document.querySelectorAll('[data-q]').forEach(el => {
     const q = cart[el.dataset.q] || 0;
-    el.textContent = q; el.classList.toggle('hidden', q === 0);
+    el.textContent = isWeightItem(el.dataset.q) ? weightLabel(Number(q)) : q; el.classList.toggle('hidden', q === 0);
   });
 }
 function bump(){ fab.classList.remove('bump'); void fab.offsetWidth; fab.classList.add('bump'); }
 function addItem(id){ cart[id] = (cart[id]||0) + 1; save(); refreshCart(); bump(); }
+function changeWeight(id,delta){if(!isWeightItem(id))return;const n=Math.max(0,Number(cart[id]||0)+delta);if(n===0)delete cart[id];else cart[id]=n;save();if(location.hash==='#/cart')rerender();else{refreshCart();const input=view.querySelector('[data-weight-input="'+id+'"]'),unit=view.querySelector('[data-wunit="'+id+'"]'),v=weightLabel(n||100);if(input)input.value=v.replace(/\s*(g|kg)$/,'');if(unit)unit.textContent=v.replace(/^[0-9.,]+\s*/,'');}bump();}
 let favs = (lsGet('sb_fav', []) || []).filter(id => ALL[id] || String(id).startsWith('c-'));
 function favSave(){ lsSet('sb_fav', favs); }
 function toggleFav(id){ const i = favs.indexOf(id); if (i >= 0) favs.splice(i,1); else favs.push(id); favSave(); refreshFav(); }
@@ -1233,6 +1247,9 @@ function bindView(){
   view.querySelectorAll('[data-fav]').forEach(b => b.addEventListener('click', () => { toggleFav(b.dataset.fav); if (location.hash === '#/favorites') rerender(); }));
   view.querySelectorAll('[data-fadd]').forEach(b => b.addEventListener('click', () => { addItem(b.dataset.fadd); const o = b.textContent; b.textContent = t('favAdd'); setTimeout(() => { b.textContent = o; }, 1200); }));
   view.querySelectorAll('[data-plus]').forEach(b => b.addEventListener('click', () => addItem(b.dataset.plus)));
+  view.querySelectorAll('[data-wplus]').forEach(b => b.addEventListener('click', () => changeWeight(b.dataset.wplus,100)));
+  view.querySelectorAll('[data-wminus]').forEach(b => b.addEventListener('click', () => changeWeight(b.dataset.wminus,-100)));
+  view.querySelectorAll('[data-weight-input]').forEach(inp => inp.addEventListener('change', () => {const id=inp.dataset.weightInput,g=parseWeight(inp.value);if(g>0){cart[id]=g;save();rerender();}else{const v=cart[id]?weightLabel(Number(cart[id])):'100 g';inp.value=v.replace(/\s*(g|kg)$/,'');}}));
   view.querySelectorAll('[data-minus]').forEach(b => b.addEventListener('click', () => subItem(b.dataset.minus)));
   view.querySelectorAll('[data-cplus]').forEach(b => b.addEventListener('click', () => { addItem(b.dataset.cplus); rerender(); }));
   view.querySelectorAll('[data-cminus]').forEach(b => b.addEventListener('click', () => { subItem(b.dataset.cminus); rerender(); }));
