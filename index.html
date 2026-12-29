@@ -1125,7 +1125,7 @@ function route(){
   if (pendingScroll){
     const id = pendingScroll; pendingScroll = null;
     setTimeout(() => { const el = document.getElementById(id); if (el) el.scrollIntoView({behavior:'smooth'}); }, 60);
-  } else window.scrollTo({top:0,behavior:'instant'});
+  } else window.scrollTo({top:0,behavior:'smooth'});
   fab.classList.toggle('hidden', cartCount() === 0 || h === '#/cart');
 }
 function go(hash, scrollId){
