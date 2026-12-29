@@ -720,6 +720,7 @@ function homeView(){
     <div class="title reveal"><h2>${t('popular')}</h2><span></span></div>
     <div class="items">${POPULAR.filter(id => ALL[id] && !ALL[id].hidden).map((id,i) => itemCardHTML(ALL[id],i)).join('')}</div>
   </section>
+  ${boxView()}
   <section class="why" id="why">
     <div class="title reveal"><h2>${t('why')}</h2><span></span></div>
     <div class="why-grid">${why}</div>
@@ -727,24 +728,117 @@ function homeView(){
   ${footerHTML()}`;
 }
 
+const MAPS_URL = 'https://maps.app.goo.gl/emDxU4kifAjPVRsm7?g_st=ac';
+const SVGI = {
+  phone:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>',
+  mail:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5L12 13l8.5-6.5"/></svg>',
+  pin:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
+  ext:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>'
+};
+/* ---- working hours: live status in Baku time (10:00-19:00 every day) ---- */
+const OPEN_MIN = 10 * 60, CLOSE_MIN = 19 * 60, TL_FROM = 8 * 60, TL_TO = 21 * 60;
+function bakuNow(){
+  let h = 0, m = 0, wd = 'Mon';
+  try {
+    const parts = new Intl.DateTimeFormat('en-GB', {timeZone:'Asia/Baku', hour:'2-digit', minute:'2-digit', hourCycle:'h23', weekday:'short'}).formatToParts(new Date());
+    parts.forEach(p => { if (p.type === 'hour') h = +p.value; if (p.type === 'minute') m = +p.value; if (p.type === 'weekday') wd = p.value; });
+  } catch(e){ const d = new Date(); h = d.getUTCHours() + 4; m = d.getUTCMinutes(); }
+  const idx = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].indexOf(wd);
+  return {min: (h % 24) * 60 + m, day: idx < 0 ? 0 : idx};
+}
+function hoursHTML(){
+  const n = bakuNow(), open = n.min >= OPEN_MIN && n.min < CLOSE_MIN;
+  const sub = open ? `${t('closesAt')} 19:00` : (n.min < OPEN_MIN ? `${t('opensToday')} 10:00` : `${t('opensTomorrow')} 10:00`);
+  const pos = Math.max(0, Math.min(100, (n.min - TL_FROM) / (TL_TO - TL_FROM) * 100));
+  const a = (OPEN_MIN - TL_FROM) / (TL_TO - TL_FROM) * 100, b = (CLOSE_MIN - TL_FROM) / (TL_TO - TL_FROM) * 100;
+  const loc = {ru:'ru', en:'en', az:'az', ar:'ar'}[lang] || 'en';
+  let chips = '';
+  for (let i = 0; i < 7; i++) {
+    let nm = ''; try { nm = new Intl.DateTimeFormat(loc, {weekday:'short'}).format(new Date(Date.UTC(2024, 0, 1 + i))); } catch(e){ nm = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][i]; }
+    chips += `<span class="dchip${i === n.day ? ' today' : ''}">${nm}</span>`;
+  }
+  return `<div class="hrs-top"><span class="hrs-state ${open ? 'is-open' : 'is-closed'}"><i></i>${open ? t('openNow') : t('closedNow')}</span><span class="hrs-sub">${sub}</span></div>
+    <div class="hrs-time" dir="ltr" style="text-align:start">10:00 – 19:00</div>
+    <div class="hrs-every">${t('everyDay')}</div>
+    <div class="tl" dir="ltr" role="img" aria-label="10:00 – 19:00"><div class="tl-bar"><div class="tl-open" style="left:${a}%;width:${b - a}%"></div><div class="tl-now" style="left:${pos}%"></div></div>
+      <div class="tl-lab"><span style="left:${a}%">10:00</span><span style="left:${b}%">19:00</span></div></div>
+    <div class="dchips">${chips}</div>`;
+}
+setInterval(() => { const el = document.getElementById('hoursLive'); if (el) el.innerHTML = hoursHTML(); }, 60000);
 function footerHTML(){
   return `<footer id="support">
     <h2 class="reveal">${t('contacts')}</h2>
-    <div class="contacts reveal">
-      <a href="tel:+994704393737">📞 +994 70 439 37 37</a>
-      <a href="mailto:sekerbura01@gmail.com">✉️ sekerbura01@gmail.com</a>
-      <a href="https://maps.app.goo.gl/emDxU4kifAjPVRsm7?g_st=ac" target="_blank" rel="noopener">📍 ${t('addr')}</a>
+    <div class="hrs reveal" id="hoursLive">${hoursHTML()}</div>
+    <a class="mapcard reveal" href="${MAPS_URL}" target="_blank" rel="noopener">
+      <span class="mc-pin">${SVGI.pin}</span>
+      <span class="mc-txt"><b>ShekerBura SweetHouse</b><small>${t('addr')}</small></span>
+      <span class="mc-go">${t('openMaps')} ${SVGI.ext}</span>
+    </a>
+    <div class="ctc reveal">
+      <a class="ct" href="tel:+994704393737"><span class="ic">${SVGI.phone}</span><span><small>${t('cPhone')}</small><b dir="ltr">+994 70 439 37 37</b></span></a>
+      <a class="ct" href="https://wa.me/994704393737?text=${encodeURIComponent(t('waGreet'))}" target="_blank" rel="noopener"><span class="ic">${ICON.whatsapp}</span><span><small>WhatsApp</small><b>${t('cWa')}</b></span></a>
+      <a class="ct" href="mailto:sekerbura01@gmail.com"><span class="ic">${SVGI.mail}</span><span><small>${t('cMail')}</small><b>sekerbura01@gmail.com</b></span></a>
     </div>
-    <div class="hours reveal"><b>${t('hoursT')}</b>${t('hours')}</div>
-    <div class="socials reveal">
-      <a href="${SOCIAL.instagram}" target="_blank" rel="noopener" aria-label="Instagram">${ICON.instagram}</a>
-      <a href="${SOCIAL.tiktok}" target="_blank" rel="noopener" aria-label="TikTok">${ICON.tiktok}</a>
-      <a href="${SOCIAL.tripadvisor}" target="_blank" rel="noopener" aria-label="Tripadvisor">${ICON.tripadvisor}</a>
-      <a href="https://wa.me/994704393737?text=${encodeURIComponent(t('waGreet'))}" target="_blank" rel="noopener" aria-label="WhatsApp">${ICON.whatsapp}</a>
+    <div class="ctc soc reveal">
+      <a class="ct" href="${SOCIAL.instagram}" target="_blank" rel="noopener"><span class="ic">${ICON.instagram}</span><b>Instagram</b></a>
+      <a class="ct" href="${SOCIAL.tiktok}" target="_blank" rel="noopener"><span class="ic">${ICON.tiktok}</span><b>TikTok</b></a>
+      <a class="ct wide" href="${SOCIAL.tripadvisor}" target="_blank" rel="noopener"><span class="ic">${ICON.tripadvisor}</span><b>Tripadvisor</b></a>
     </div>
     <small>${t('rights')}</small>
   </footer>`;
 }
+
+
+/* ---- Gift box builder ---- */
+let boxSize = 6, boxItems = [];
+const BOX_CATS = ['lokum','minilokum','pakhlava','shekerbura','churchkhela'];
+function boxPool(){
+  const seen = {}, out = [];
+  CATS.filter(c => BOX_CATS.indexOf(c.id) >= 0).forEach(c => (c.items || []).forEach(it => { if (ALL[it.id] && !ALL[it.id].hidden && !seen[it.id]) { seen[it.id] = 1; out.push(ALL[it.id]); } }));
+  return out;
+}
+function boxThumb(it){ return `<span class="bx-th">${it.emoji || ''}<img src="${imgSrc(it.id)}" alt="" onerror="this.remove()"></span>`; }
+function boxInner(){
+  boxItems = boxItems.filter(id => ALL[id]).slice(0, boxSize);
+  const sizes = [4, 6, 9].map(n => `<button type="button" class="pill${n === boxSize ? ' on' : ''}" data-box-size="${n}">${n} ${t('boxPcs')}</button>`).join('');
+  let slots = '';
+  for (let i = 0; i < boxSize; i++) {
+    const id = boxItems[i];
+    slots += id
+      ? `<button type="button" class="bx-slot on" data-box-del="${i}" aria-label="${t('boxRemove')}: ${esc(L(ALL[id].name))}">${boxThumb(ALL[id])}<span class="bx-x">×</span></button>`
+      : `<span class="bx-slot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 6v12M6 12h12"/></svg></span>`;
+  }
+  const pool = boxPool().map(it => `<button type="button" class="bx-pick" data-box-add="${it.id}" aria-label="${t('boxAdd')}: ${esc(L(it.name))}">${boxThumb(it)}<span>${esc(L(it.name))}</span></button>`).join('');
+  const full = boxItems.length >= boxSize;
+  return `<div class="bx-sizes">${sizes}</div>
+    <div class="bx-box bx-g${boxSize}">${slots}</div>
+    <div class="bx-count"><span>${t('boxCount')}: <b>${boxItems.length} / ${boxSize}</b></span>${boxItems.length ? `<button type="button" class="bx-clear" data-box-clear="1">${t('boxClear')}</button>` : ''}</div>
+    <p class="bx-hint">${t('boxPick')}</p>
+    <div class="bx-picks${full ? ' full' : ''}">${pool}</div>
+    <a class="btn bx-send${boxItems.length ? '' : ' off'}" id="boxSend" href="${boxItems.length ? boxWaLink() : '#'}" target="_blank" rel="noopener" ${boxItems.length ? '' : 'aria-disabled="true"'}>${t('boxSend')}</a>`;
+}
+function boxWaLink(){
+  const cnt = {}; boxItems.forEach(id => cnt[id] = (cnt[id] || 0) + 1);
+  const lines = Object.keys(cnt).map(id => `• ${L(ALL[id].name)} × ${cnt[id]}`).join('\n');
+  return `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(t('boxHello').replace('{n}', boxSize) + '\n' + lines + '\n\n' + t('waAsk'))}`;
+}
+function boxView(){
+  return `<section class="boxsec" id="box">
+    <div class="title reveal"><h2>${t('boxT')}</h2><span></span></div>
+    <p class="bx-lead reveal">${t('boxLead')}</p>
+    <div class="bx-card reveal" id="boxWrap">${boxInner()}</div>
+  </section>`;
+}
+function boxRefresh(){ const w = document.getElementById('boxWrap'); if (w) { const sc = w.querySelector('.bx-picks'); const x = sc ? sc.scrollLeft : 0; w.innerHTML = boxInner(); const n = w.querySelector('.bx-picks'); if (n) n.scrollLeft = x; } }
+document.addEventListener('click', e => {
+  const q = sel => e.target.closest && e.target.closest(sel);
+  let el;
+  if ((el = q('[data-box-size]'))) { boxSize = +el.dataset.boxSize; boxRefresh(); }
+  else if ((el = q('[data-box-add]'))) { if (boxItems.length < boxSize) { boxItems.push(el.dataset.boxAdd); boxRefresh(); } }
+  else if ((el = q('[data-box-del]'))) { boxItems.splice(+el.dataset.boxDel, 1); boxRefresh(); }
+  else if ((el = q('[data-box-clear]'))) { boxItems = []; boxRefresh(); }
+  else if ((el = q('#boxSend.off'))) { e.preventDefault(); }
+});
 
 function itemCardHTML(it,i){
   return `<div class="item-card reveal ${it.id === 'propolis' ? 'propolis-item' : ''}" style="--d:${(i%4)*0.06}s">
@@ -820,6 +914,16 @@ RV.az = {title:'Rəylər', hint:'Rəy yazmaq üçün Google ilə daxil olun', ph
 Object.assign(RV.ru, {addPhoto:'Добавить фото', optional:'не обязательно', rmPhoto:'Убрать фото', pending:'на проверке', pendingNote:'Спасибо! Ваш отзыв появится после проверки.', badText:'Напишите отзыв без ссылок (минимум 3 символа).'});
 Object.assign(RV.en, {addPhoto:'Add a photo', optional:'optional', rmPhoto:'Remove photo', pending:'pending review', pendingNote:'Thanks! Your review will appear after moderation.', badText:'Please write a review without links (at least 3 characters).'});
 Object.assign(RV.az, {addPhoto:'Şəkil əlavə et', optional:'məcburi deyil', rmPhoto:'Şəkli sil', pending:'yoxlamadadır', pendingNote:'Təşəkkürlər! Rəyiniz yoxlamadan sonra görünəcək.', badText:'Rəyi keçidsiz yazın (ən azı 3 simvol).'});
+
+Object.assign(TXT.ru, {boxEyebrow:'Подарочная коробка', boxT:'Соберите свою коробку', boxLead:'Выберите размер и добавьте любимые сладости. Затем отправьте набор в WhatsApp, мы подтвердим наличие.', boxPcs:'шт.', boxPick:'Нажмите на сладость, чтобы положить её в коробку', boxCount:'В коробке', boxSend:'Отправить в WhatsApp', boxClear:'Очистить', boxHello:'Здравствуйте! 🌸\nХочу собрать подарочную коробку ({n} шт.):', boxRemove:'Убрать из коробки', boxAdd:'Добавить в коробку',
+ openNow:'Сейчас открыто', closedNow:'Сейчас закрыто', closesAt:'Закрываемся в', opensToday:'Откроемся сегодня в', opensTomorrow:'Откроемся завтра в', everyDay:'Каждый день', openMaps:'Открыть в Картах', cPhone:'Позвонить', cMail:'Эл. почта', cWa:'Написать в WhatsApp', cAddr:'Адрес'});
+Object.assign(TXT.en, {boxEyebrow:'Gift box', boxT:'Build your own box', boxLead:'Choose a size and add your favourite sweets. Then send the set on WhatsApp and we will confirm availability.', boxPcs:'pcs', boxPick:'Tap a sweet to put it in the box', boxCount:'In the box', boxSend:'Send on WhatsApp', boxClear:'Clear', boxHello:'Hello! 🌸\nI would like to build a gift box ({n} pcs):', boxRemove:'Remove from box', boxAdd:'Add to box',
+ openNow:'Open now', closedNow:'Closed now', closesAt:'Closing at', opensToday:'Opening today at', opensTomorrow:'Opening tomorrow at', everyDay:'Every day', openMaps:'Open in Maps', cPhone:'Call us', cMail:'Email', cWa:'Message on WhatsApp', cAddr:'Address'});
+Object.assign(TXT.az, {boxEyebrow:'Hədiyyə qutusu', boxT:'Öz qutunuzu yığın', boxLead:'Ölçünü seçin və sevdiyiniz şirniyyatları əlavə edin. Sonra dəsti WhatsApp ilə göndərin, mövcudluğu təsdiq edəcəyik.', boxPcs:'ədəd', boxPick:'Şirniyyata toxunun, qutuya əlavə olunsun', boxCount:'Qutuda', boxSend:'WhatsApp ilə göndər', boxClear:'Təmizlə', boxHello:'Salam! 🌸\nHədiyyə qutusu yığmaq istəyirəm ({n} ədəd):', boxRemove:'Qutudan çıxar', boxAdd:'Qutuya əlavə et',
+ openNow:'İndi açıqdır', closedNow:'İndi bağlıdır', closesAt:'Bağlanırıq:', opensToday:'Bu gün açılırıq:', opensTomorrow:'Sabah açılırıq:', everyDay:'Hər gün', openMaps:'Xəritədə aç', cPhone:'Zəng et', cMail:'E-poçt', cWa:'WhatsApp-da yaz', cAddr:'Ünvan'});
+Object.assign(TXT.ar, {boxEyebrow:'علبة الهدايا', boxT:'اصنع علبتك بنفسك', boxLead:'اختر الحجم وأضف حلوياتك المفضلة، ثم أرسل المجموعة عبر واتساب وسنؤكد التوفر.', boxPcs:'قطعة', boxPick:'اضغط على الحلوى لوضعها في العلبة', boxCount:'في العلبة', boxSend:'أرسل عبر واتساب', boxClear:'مسح', boxHello:'مرحباً! 🌸\nأودّ تجهيز علبة هدايا ({n} قطع):', boxRemove:'إزالة من العلبة', boxAdd:'أضف إلى العلبة',
+ openNow:'مفتوح الآن', closedNow:'مغلق الآن', closesAt:'نُغلق عند', opensToday:'نفتح اليوم عند', opensTomorrow:'نفتح غداً عند', everyDay:'كل يوم', openMaps:'افتح في الخرائط', cPhone:'اتصل بنا', cMail:'البريد', cWa:'راسلنا عبر واتساب', cAddr:'العنوان'});
+
 RV.ar = Object.assign({}, RV.en, AR_RV);
 const rv = k => RV[lang][k];
 
@@ -1650,6 +1754,80 @@ html[dir=rtl] body{text-align:right}
 html[dir=rtl] .onb-x{right:auto;left:10px}
 .onb-box .msg{min-height:18px;color:#a0202a;font-size:13px;margin-bottom:6px}
 .rv-ctry{opacity:.85!important}
+</style>
+<style>
+/* gift box */
+.bx-lead{text-align:center;margin:0 auto 18px;max-width:420px;font-size:15px;color:#5b2a2f;line-height:1.5}
+.bx-card{max-width:520px;margin:0 auto;background:#fbf1e6;border:1px solid #e3c99b;border-radius:28px;padding:18px 16px 20px;box-shadow:0 10px 26px rgba(74,11,20,.12)}
+.bx-sizes{display:flex;justify-content:center;gap:10px;margin-bottom:14px}
+.pill{border:1px solid #c9a15a;background:transparent;color:#4a0b14;border-radius:22px;min-height:44px;padding:0 18px;font:500 14px 'Jost',sans-serif;cursor:pointer}
+.pill.on{background:#6b1020;color:#f1d79b}
+.bx-box{display:grid;gap:10px;padding:12px;background:#efd9b4;border:2px solid #c9a15a;border-radius:24px}
+.bx-g4{grid-template-columns:repeat(2,minmax(0,1fr))}.bx-g6{grid-template-columns:repeat(3,minmax(0,1fr))}.bx-g9{grid-template-columns:repeat(3,minmax(0,1fr))}
+.bx-g4 .bx-slot{max-width:150px;justify-self:center;width:100%}
+.bx-slot{position:relative;aspect-ratio:1/1;border:2px dashed #c9a15a;border-radius:50%;background:#f7eadb;display:flex;align-items:center;justify-content:center;padding:0;color:#a87a2f;overflow:visible}
+.bx-slot svg{width:26px;height:26px}
+.bx-slot.on{border:2px solid #c9a15a;background:#6b1020;cursor:pointer;padding:4px}
+.bx-th{position:relative;display:flex;align-items:center;justify-content:center;width:100%;height:100%;border-radius:50%;overflow:hidden;background:#f7eadb;font-size:26px}
+.bx-th img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%}
+.bx-x{position:absolute;top:-4px;right:-4px;width:24px;height:24px;border-radius:50%;background:#f1d79b;color:#4a0b14;font:600 16px/24px 'Jost',sans-serif;text-align:center}
+.bx-count{display:flex;justify-content:space-between;align-items:center;margin:14px 2px 2px;font-size:14px;color:#5b2a2f}
+.bx-count b{color:#4a0b14}
+.bx-clear{background:none;border:0;color:#6b1020;text-decoration:underline;font:500 13px 'Jost',sans-serif;min-height:40px;padding:0 6px;cursor:pointer}
+.bx-hint{margin:2px 2px 8px;font-size:12px;letter-spacing:.06em;color:#7a5217}
+.bx-picks{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 12px;scroll-snap-type:x proximity}
+.bx-picks.full{opacity:.55}
+.bx-pick{flex:none;width:92px;border:1px solid #e3c99b;background:#fff8ee;border-radius:18px;padding:8px 6px;display:flex;flex-direction:column;align-items:center;gap:6px;color:#3d0c14;font:500 11px/1.2 'Jost',sans-serif;cursor:pointer;scroll-snap-align:start}
+.bx-pick .bx-th{width:64px;height:64px;flex:none}
+.bx-send{display:block;text-align:center;width:100%;box-sizing:border-box;margin-top:4px}
+.bx-send.off{opacity:.45;pointer-events:none}
+/* hours + map + contacts */
+footer .hrs{max-width:520px;margin:0 auto 12px;background:#fbf1e6;border:1px solid #e3c99b;border-radius:24px;padding:20px;text-align:start;color:#3d0c14}
+.hrs-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.hrs-state{display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:15px}
+.hrs-state i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.hrs-state.is-open{color:#2f6b2b}.hrs-state.is-open i{background:#2f6b2b;box-shadow:0 0 0 4px rgba(47,107,43,.18)}
+.hrs-state.is-closed{color:#8a2430}.hrs-state.is-closed i{background:#8a2430}
+.hrs-sub{font-size:13px;color:#5b2a2f}
+.hrs-time{font-family:'Cormorant Garamond',serif;font-size:50px;font-weight:600;line-height:1.05;color:#4a0b14;margin:8px 0 0}
+.hrs-every{font-size:14px;color:#5b2a2f;margin-bottom:14px}
+.tl{position:relative;margin:0 6px 30px}
+.tl-bar{position:relative;height:12px;border-radius:8px;background:#ecd9bd}
+.tl-open{position:absolute;top:0;bottom:0;border-radius:8px;background:linear-gradient(90deg,#c9a15a,#a87a2f)}
+.tl-now{position:absolute;top:50%;width:20px;height:20px;border-radius:50%;background:#6b1020;border:3px solid #f1d79b;transform:translate(-50%,-50%);box-shadow:0 2px 6px rgba(74,11,20,.4)}
+.tl-lab span{position:absolute;top:18px;transform:translateX(-50%);font-size:12px;font-weight:600;color:#7a5217}
+.dchips{display:flex;gap:6px}
+.dchip{flex:1;min-height:38px;border-radius:12px;background:#f1d79b;color:#4a0b14;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600}
+.dchip.today{background:#6b1020;color:#f1d79b}
+.mapcard{max-width:520px;margin:0 auto 12px;display:flex;align-items:center;gap:12px;background:#fbf1e6;border:1px solid #e3c99b;border-radius:24px;padding:14px;text-decoration:none;color:#3d0c14;text-align:start;flex-wrap:wrap}
+.mc-pin{flex:none;width:48px;height:48px;border-radius:50%;background:#6b1020;color:#f1d79b;display:flex;align-items:center;justify-content:center}
+.mc-pin svg,.ic svg{width:22px;height:22px}
+.mc-txt{flex:1;min-width:150px}.mc-txt b{display:block;font-size:16px;color:#4a0b14}.mc-txt small{font-size:14px;color:#5b2a2f}
+.mc-go{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border-radius:14px;background:#fff;color:#6b1020;font-weight:600;font-size:14px;box-shadow:0 3px 10px rgba(0,0,0,.12)}
+.mc-go svg{width:16px;height:16px}
+.ctc{max-width:520px;margin:0 auto 12px;display:flex;flex-direction:column;gap:10px}
+.ctc.soc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+footer .ct{display:flex;align-items:center;gap:14px;background:#fbf1e6;border:1px solid #e3c99b;border-radius:20px;padding:14px;text-decoration:none;color:#3d0c14;min-height:64px;text-align:start}
+footer .ct .ic{flex:none;width:44px;height:44px;border-radius:50%;background:#6b1020;color:#f1d79b;display:flex;align-items:center;justify-content:center}
+footer .ct .ic svg{width:22px;height:22px}
+footer .ct small{display:block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#7a5217;margin-bottom:2px}
+footer .ct b{font-size:16px;font-weight:600;color:#4a0b14;word-break:break-word}
+.ctc.soc .ct{flex-direction:column;justify-content:center;text-align:center;gap:8px;padding:16px 8px}
+.ctc.soc .ct b{font-size:15px}
+.ctc.soc .ct.wide{grid-column:1 / -1}
+footer .ct small,footer .mc-txt small{background:none!important;margin:0 0 2px!important;padding:0!important;display:block!important;opacity:1!important;letter-spacing:.14em;font-size:11px}
+footer .ct small{color:#7a5217!important}
+footer .mc-txt small{color:#5b2a2f!important;font-size:14px;letter-spacing:0;margin:2px 0 0!important}
+footer .ct b,footer .mc-txt b{color:#4a0b14!important}
+footer .hrs *{text-shadow:none!important}
+footer .hrs-sub{color:#5b2a2f!important}
+footer .hrs-state.is-open{color:#2f6b2b!important}footer .hrs-state.is-closed{color:#8a2430!important}
+footer .mc-go{color:#6b1020!important}
+footer .tl-lab span{color:#7a5217!important}
+footer .dchip{color:#4a0b14!important}footer .dchip.today{color:#f1d79b!important}
+footer .hrs-time{color:#4a0b14!important}
+footer .mc-pin,footer .ct .ic{color:#f1d79b!important}
+
 </style>
 </body>
 </html>
