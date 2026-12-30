@@ -939,7 +939,7 @@ function cartView(){
   }).join('');
   return `<section class="page"><div class="wrap" style="max-width:700px"><a class="back" data-route="#/">${t('home')}</a>
     <h1>${t('cart')}</h1><div style="margin-top:30px">${rows}</div></div></section>
-    <div class="wa-bar" style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><a href="${waLink()}" target="_blank" rel="noopener" style="flex:1;min-width:145px">${ICON.whatsapp}<span>WhatsApp</span></a><a href="${SOCIAL.instagram}" data-copy-order="cart" target="_blank" rel="noopener" style="flex:1;min-width:145px;background:linear-gradient(135deg,#833ab4,#fd1d1d,#fcb045);color:#fff;border:0"><span>◎</span><span>Instagram</span></a></div>`;
+    <div class="wa-bar" style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><a href="${waLink()}" target="_blank" rel="noopener" style="flex:1;min-width:145px">${ICON.whatsapp}<span>WhatsApp</span></a><a href="${SOCIAL.instagram}" data-copy-order="cart" target="_blank" rel="noopener" style="flex:1;min-width:145px;background:linear-gradient(135deg,#833ab4,#fd1d1d,#fcb045);color:#fff;border:0">${ICON.instagram}<span>Instagram</span></a></div>`;
 }
 
 function waLink(){
@@ -2198,5 +2198,75 @@ document.addEventListener('click', function(e){
   } else { fallbackCopy(); }
 });
 </script>
+\n
+<style>
+/* Mobile layout corrections for product cards and gift-box picker */
+@media(max-width:600px){
+  .items{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}
+  .items .item-card{min-width:0!important;max-width:100%!important;box-sizing:border-box!important;overflow:hidden!important;padding-left:7px!important;padding-right:7px!important}
+  .items .item-card .weight-ctl{
+    display:grid!important;
+    grid-template-columns:30px minmax(0,1fr) 18px 30px!important;
+    align-items:center!important;justify-content:stretch!important;justify-items:center!important;
+    gap:3px!important;width:100%!important;max-width:100%!important;min-width:0!important;
+    box-sizing:border-box!important;padding:6px 4px!important;margin:9px 0 0!important;
+    overflow:hidden!important;
+  }
+  .items .item-card .weight-ctl button{
+    position:static!important;display:flex!important;align-items:center!important;justify-content:center!important;
+    width:29px!important;height:29px!important;min-width:29px!important;max-width:29px!important;
+    padding:0!important;margin:0!important;border-radius:50%!important;box-sizing:border-box!important;
+    font-size:19px!important;line-height:1!important;flex:none!important;
+  }
+  .items .item-card .weight-ctl .weight-value{
+    width:100%!important;min-width:0!important;max-width:none!important;height:34px!important;
+    margin:0!important;padding:3px 1px!important;box-sizing:border-box!important;
+    font-size:15px!important;text-align:center!important;
+  }
+  .items .item-card .weight-ctl .weight-unit{
+    width:18px!important;min-width:18px!important;max-width:18px!important;
+    margin:0!important;padding:0!important;text-align:center!important;
+  }
+
+  /* Gift box picker: each card owns its weight selector, no horizontal overflow */
+  .bx-gi{
+    display:flex!important;gap:10px!important;overflow-x:auto!important;
+    overflow-y:hidden!important;padding:2px 2px 10px!important;
+    scroll-snap-type:x mandatory!important;align-items:stretch!important;
+    max-width:100%!important;box-sizing:border-box!important;
+  }
+  .bx-pick{
+    flex:0 0 142px!important;width:142px!important;min-width:142px!important;max-width:142px!important;
+    box-sizing:border-box!important;overflow:hidden!important;padding:9px 6px!important;
+    display:flex!important;flex-direction:column!important;align-items:center!important;
+    gap:7px!important;scroll-snap-align:start!important;
+  }
+  .bx-pick>span:not(.bx-th){
+    display:block!important;width:100%!important;min-height:34px!important;
+    overflow-wrap:anywhere!important;text-align:center!important;line-height:1.2!important;
+  }
+  .bx-pick .bx-weight-control{
+    display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;
+    flex-wrap:nowrap!important;gap:4px!important;width:100%!important;max-width:100%!important;
+    min-width:0!important;padding:5px 3px!important;margin:0!important;
+    box-sizing:border-box!important;overflow:hidden!important;
+  }
+  .bx-pick .bx-weight-input{
+    flex:1 1 0!important;width:54px!important;min-width:0!important;max-width:58px!important;
+    height:34px!important;margin:0!important;padding:3px 1px!important;box-sizing:border-box!important;
+    font-size:14px!important;
+  }
+  .bx-pick .bx-weight-unit{
+    flex:0 0 40px!important;width:40px!important;min-width:40px!important;max-width:40px!important;
+    height:34px!important;margin:0!important;padding:0 2px!important;box-sizing:border-box!important;
+    font-size:13px!important;
+  }
+  .bx-pick .bx-add{
+    width:100%!important;max-width:100%!important;min-width:0!important;
+    box-sizing:border-box!important;white-space:normal!important;overflow-wrap:anywhere!important;
+    padding:9px 5px!important;font-size:12px!important;line-height:1.2!important;
+  }
+}
+</style>
 \n</body>
 </html>
