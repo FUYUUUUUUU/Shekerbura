@@ -804,17 +804,20 @@ function boxPool(){
 function boxThumb(it){ return `<span class="bx-th">${it.emoji || ''}<img src="${imgSrc(it.id)}" alt="" onerror="this.remove()"></span>`; }
 function boxInner(){
   const _pool = boxPool();
-  boxItems = boxItems.filter(id => ALL[id]).slice(0, boxSize);
+  boxItems = boxItems.filter(item => item && ALL[item.id]).slice(0, boxSize);
   const sizes = [4, 6, 9].map(n => `<button type="button" class="pill${n === boxSize ? ' on' : ''}" data-box-size="${n}">${n} ${t('boxPcs')}</button>`).join('');
   let slots = '';
   for (let i = 0; i < boxSize; i++) {
-    const id = boxItems[i];
+    const item = boxItems[i], id = item && item.id;
     slots += id
-      ? `<button type="button" class="bx-slot on" data-box-del="${i}" aria-label="${t('boxRemove')}: ${esc(boxName(id))}">${boxThumb(ALL[id])}<span class="bx-x">×</span></button>`
+      ? `<button type="button" class="bx-slot on" data-box-del="${i}" aria-label="${t('boxRemove')}: ${esc(boxName(id))}">${boxThumb(ALL[id])}${isWeightItem(id) ? `<small class="bx-slot-weight">${weightLabel(item.grams || 100)}</small>` : ''}<span class="bx-x">×</span></button>`
       : `<span class="bx-slot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 6v12M6 12h12"/></svg></span>`;
   }
   const grp = []; _pool.forEach(it => { const cid = BOXCAT[it.id]; let g = grp[grp.length - 1]; if (!g || g.cid !== cid) { g = {cid, items: []}; grp.push(g); } g.items.push(it); });
-  const pool = grp.map(g => { const c = CATS.find(x => x.id === g.cid); return `<div class="bx-grp"><div class="bx-gl">${esc(L(c.name))}</div><div class="bx-gi">${g.items.map(it => `<button type="button" class="bx-pick" data-box-add="${it.id}" aria-label="${t('boxAdd')}: ${esc(boxName(it.id))}">${boxThumb(it)}<span>${esc(L(it.name))}</span></button>`).join('')}</div></div>`; }).join('');
+  const pool = grp.map(g => { const c = CATS.find(x => x.id === g.cid); return `<div class="bx-grp"><div class="bx-gl">${esc(L(c.name))}</div><div class="bx-gi">${g.items.map(it => {
+    const weighted = isWeightItem(it.id);
+    return `<div class="bx-pick">${boxThumb(it)}<span>${esc(L(it.name))}</span>${weighted ? `<div class="bx-weight-control"><input class="bx-weight-input" type="number" min="1" step="1" value="100" aria-label="Weight"><select class="bx-weight-unit" aria-label="Unit"><option value="g">g</option><option value="kg">kg</option></select></div>` : ''}<button type="button" class="bx-add" data-box-add="${it.id}" ${boxItems.length >= boxSize ? 'disabled' : ''}>${t('boxAdd')}</button></div>`;
+  }).join('')}</div></div>`; }).join('');
   const full = boxItems.length >= boxSize;
   const sendHref = boxItems.length ? boxWaLink() : '#';
   return {
@@ -826,9 +829,16 @@ function boxInner(){
   };
 }
 function boxWaLink(){
-  const cnt = {}; boxItems.forEach(id => cnt[id] = (cnt[id] || 0) + 1);
-  const lines = Object.keys(cnt).map(id => `• ${boxName(id)} × ${cnt[id]}`).join('\n');
-  return `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(t('boxHello').replace('{n}', boxSize) + '\n' + lines + '\n\n' + t('waAsk'))}`;
+  const lines = boxItems.map(item => {
+    const id = item.id, name = boxName(id);
+    return isWeightItem(id) ? `• ${name} — ${weightLabel(item.grams || 100)}` : `• ${name} × 1`;
+  });
+  return `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(t('boxHello').replace('{n}', boxSize) + '\n' + lines.join('\n') + '\n\n' + t('waAsk'))}`;
+}
+function boxInstagramLink(){
+  const lines = boxItems.map(item => isWeightItem(item.id) ? `• ${boxName(item.id)} — ${weightLabel(item.grams || 100)}` : `• ${boxName(item.id)} × 1`).join('\n');
+  const message = t('boxHello').replace('{n}', boxSize) + '\n' + lines + '\n\n' + t('waAsk');
+  return SOCIAL.instagram + '?text=' + encodeURIComponent(message);
 }
 function boxView(){
   return `<section class="boxsec" id="box">
@@ -840,7 +850,10 @@ function boxView(){
       <div class="bx-count reveal" id="bxCount" style="--d:.2s"></div>
       <p class="bx-hint reveal" style="--d:.24s">${t('boxPick')}</p>
       <div class="bx-picks reveal" id="bxPicks" style="--d:.28s"></div>
-      <a class="btn bx-send reveal" id="boxSend" style="--d:.32s" target="_blank" rel="noopener"></a>
+      <div class="bx-send-options">
+        <a class="btn bx-send reveal" id="boxSend" style="--d:.32s" target="_blank" rel="noopener"></a>
+        <a class="btn bx-send bx-instagram reveal" id="boxInstagram" style="--d:.36s" target="_blank" rel="noopener">Instagram</a>
+      </div>
     </div>
   </section>`;
 }
@@ -853,18 +866,26 @@ function boxRefresh(){
   const pk = g('bxPicks'), x = pk.scrollLeft; pk.classList.toggle('full', d.full); pk.innerHTML = d.picks; pk.scrollLeft = x;
   const sd = g('boxSend'); sd.href = d.sendHref; sd.classList.toggle('off', !d.sendOn);
   if (d.sendOn) sd.removeAttribute('aria-disabled'); else sd.setAttribute('aria-disabled', 'true');
+  const ig = g('boxInstagram'); if (ig) { ig.href = d.sendOn ? boxInstagramLink() : SOCIAL.instagram; ig.classList.toggle('off', !d.sendOn); }
   sd.textContent = t('boxSend');
 }
 document.addEventListener('click', e => {
   const q = sel => e.target.closest && e.target.closest(sel);
   let el;
   if ((el = q('[data-box-size]'))) { boxSize = +el.dataset.boxSize; boxRefresh(); }
-  else if ((el = q('[data-box-add]'))) { if (boxItems.length < boxSize) { boxItems.push(el.dataset.boxAdd); boxRefresh(); } }
+  else if ((el = q('[data-box-add]'))) {
+    if (boxItems.length < boxSize) {
+      const card = el.closest('.bx-pick'), input = card && card.querySelector('.bx-weight-input'), unit = card && card.querySelector('.bx-weight-unit');
+      const amount = input ? Math.max(1, Number(input.value) || 100) : 100;
+      const grams = input ? Math.round(amount * (unit && unit.value === 'kg' ? 1000 : 1)) : 0;
+      boxItems.push({id:el.dataset.boxAdd, grams});
+      boxRefresh();
+    }
+  }
   else if ((el = q('[data-box-del]'))) { boxItems.splice(+el.dataset.boxDel, 1); boxRefresh(); }
   else if ((el = q('[data-box-clear]'))) { boxItems = []; boxRefresh(); }
-  else if ((el = q('#boxSend.off'))) { e.preventDefault(); }
+  else if ((el = q('#boxSend.off, #boxInstagram.off'))) { e.preventDefault(); }
 });
-
 function itemCardHTML(it,i){
   const weighted=isWeightItem(it.id), current=Number(cart[it.id]||0), shown=weighted&&current?weightLabel(current):'100 g';
   const photo=photoHTML(it.id,it.emoji,it.id==='propolis'?'propolis-photo':'');
@@ -1784,6 +1805,24 @@ html[dir=rtl] body{text-align:right}
 html[dir=rtl] .onb-x{right:auto;left:10px}
 .onb-box .msg{min-height:18px;color:#a0202a;font-size:13px;margin-bottom:6px}
 .rv-ctry{opacity:.85!important}
+
+/* Gift-box ordering and spacing refinements */
+.bx-lead{font-size:13px!important;max-width:360px!important;padding-inline:18px!important}
+.bx-send-options{display:flex;gap:10px;margin-top:5px}
+.bx-send-options .bx-send{flex:1;min-width:0;margin-top:0;padding:13px 8px;font-size:14px}
+.bx-instagram{background:linear-gradient(135deg,#833ab4,#fd1d1d,#fcb045)!important;color:#fff!important;border:0!important}
+.bx-slot-weight{position:absolute;bottom:-7px;left:50%;transform:translateX(-50%);white-space:nowrap;border-radius:10px;background:#f1d79b;color:#4a0b14;padding:2px 6px;font:600 10px/1.3 Arial,sans-serif}
+.bx-pick{height:auto;min-height:150px;white-space:normal}
+.bx-pick>span:not(.bx-th){min-height:28px}
+.bx-weight-control{display:flex;align-items:center;justify-content:center;gap:3px;width:100%}
+.bx-weight-input{width:48px!important;min-width:0!important;margin:0!important;padding:5px 2px!important;text-align:center!important;font-size:12px!important;border-radius:7px!important;background:#f7eadb!important;color:#4a0b14!important;border:1px solid #c9a15a!important}
+.bx-weight-unit{width:43px;min-width:0;padding:5px 2px;border:1px solid #c9a15a;border-radius:7px;background:#f7eadb;color:#4a0b14;font:12px Arial,sans-serif}
+.bx-add{width:100%;border:0;border-radius:9px;padding:7px 4px;background:#6b1020;color:#f1d79b;font:600 11px Arial,sans-serif;cursor:pointer}
+.bx-add:disabled{opacity:.4;cursor:not-allowed}
+.wa-bar{display:flex;gap:10px;align-items:stretch}
+.wa-bar a{flex:1;min-width:0;width:auto;max-width:none;margin:0;overflow:visible}
+.wa-bar svg{flex:none;display:block;overflow:visible}
+@media(max-width:420px){.wa-bar{padding:10px 8px;gap:7px}.wa-bar a{font-size:15px;padding:14px 6px;gap:6px}.wa-bar svg{width:23px;height:23px}.bx-send-options{gap:7px}}
 </style>
 <style>
 /* gift box */
