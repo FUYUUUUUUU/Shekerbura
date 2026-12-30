@@ -851,8 +851,8 @@ function boxView(){
       <p class="bx-hint reveal" style="--d:.24s">${t('boxPick')}</p>
       <div class="bx-picks reveal" id="bxPicks" style="--d:.28s"></div>
       <div class="bx-send-options">
-        <a class="btn bx-send reveal" id="boxSend" style="--d:.32s" target="_blank" rel="noopener"></a>
-        <a class="btn bx-send bx-instagram reveal" id="boxInstagram" data-copy-order="box" style="--d:.36s" target="_blank" rel="noopener">Instagram</a>
+        <a class="btn bx-send bx-whatsapp reveal" id="boxSend" style="--d:.32s" target="_blank" rel="noopener"></a>
+        <a class="btn bx-send bx-instagram reveal" id="boxInstagram" data-copy-order="box" style="--d:.36s" target="_blank" rel="noopener">${ICON.instagram}<span>Открыть в Instagram</span></a>
       </div>
     </div>
   </section>`;
@@ -962,13 +962,13 @@ Object.assign(RV.ru, {addPhoto:'Добавить фото', optional:'не об�
 Object.assign(RV.en, {addPhoto:'Add a photo', optional:'optional', rmPhoto:'Remove photo', pending:'pending review', pendingNote:'Thanks! Your review will appear after moderation.', badText:'Please write a review without links (at least 3 characters).'});
 Object.assign(RV.az, {addPhoto:'Şəkil əlavə et', optional:'məcburi deyil', rmPhoto:'Şəkli sil', pending:'yoxlamadadır', pendingNote:'Təşəkkürlər! Rəyiniz yoxlamadan sonra görünəcək.', badText:'Rəyi keçidsiz yazın (ən azı 3 simvol).'});
 
-Object.assign(TXT.ru, {open1:'Открыто', closed1:'Закрыто', openEvery:'Открыто каждый день', boxEyebrow:'Подарочная коробка', boxT:'Соберите свою коробку', boxLead:'Выберите размер и добавьте любимые сладости. Затем отправьте набор в WhatsApp, мы подтвердим наличие.', boxPcs:'шт.', boxPick:'Нажмите на сладость, чтобы положить её в коробку', boxCount:'В коробке', boxSend:'Отправить в WhatsApp', boxClear:'Очистить', boxHello:'Здравствуйте! 🌸\nХочу собрать подарочную коробку ({n} шт.):', boxRemove:'Убрать из коробки', boxAdd:'Добавить в коробку',
+Object.assign(TXT.ru, {open1:'Открыто', closed1:'Закрыто', openEvery:'Открыто каждый день', boxEyebrow:'Подарочная коробка', boxT:'Соберите свою коробку', boxLead:'Выберите размер и добавьте любимые сладости. Затем отправьте набор в WhatsApp, мы подтвердим наличие.', boxPcs:'шт.', boxPick:'Нажмите на сладость, чтобы положить её в коробку', boxCount:'В коробке', boxSend:'Открыть в WhatsApp', boxClear:'Очистить', boxHello:'Здравствуйте! 🌸\nХочу собрать подарочную коробку ({n} шт.):', boxRemove:'Убрать из коробки', boxAdd:'Добавить в коробку',
  openNow:'Сейчас открыто', closedNow:'Сейчас закрыто', closesAt:'Закрываемся в', opensToday:'Откроемся сегодня в', opensTomorrow:'Откроемся завтра в', everyDay:'Каждый день', openMaps:'Открыть в Картах', cPhone:'Позвонить', cMail:'Эл. почта', cWa:'Написать в WhatsApp', cAddr:'Адрес'});
-Object.assign(TXT.en, {open1:'Open', closed1:'Closed', openEvery:'Open every day', boxEyebrow:'Gift box', boxT:'Build your own box', boxLead:'Choose a size and add your favourite sweets. Then send the set on WhatsApp and we will confirm availability.', boxPcs:'pcs', boxPick:'Tap a sweet to put it in the box', boxCount:'In the box', boxSend:'Send on WhatsApp', boxClear:'Clear', boxHello:'Hello! 🌸\nI would like to build a gift box ({n} pcs):', boxRemove:'Remove from box', boxAdd:'Add to box',
+Object.assign(TXT.en, {open1:'Open', closed1:'Closed', openEvery:'Open every day', boxEyebrow:'Gift box', boxT:'Build your own box', boxLead:'Choose a size and add your favourite sweets. Then send the set on WhatsApp and we will confirm availability.', boxPcs:'pcs', boxPick:'Tap a sweet to put it in the box', boxCount:'In the box', boxSend:'Open WhatsApp', boxClear:'Clear', boxHello:'Hello! 🌸\nI would like to build a gift box ({n} pcs):', boxRemove:'Remove from box', boxAdd:'Add to box',
  openNow:'Open now', closedNow:'Closed now', closesAt:'Closing at', opensToday:'Opening today at', opensTomorrow:'Opening tomorrow at', everyDay:'Every day', openMaps:'Open in Maps', cPhone:'Call us', cMail:'Email', cWa:'Message on WhatsApp', cAddr:'Address'});
-Object.assign(TXT.az, {open1:'Açıqdır', closed1:'Bağlıdır', openEvery:'Hər gün açıqdır', boxEyebrow:'Hədiyyə qutusu', boxT:'Öz qutunuzu yığın', boxLead:'Ölçünü seçin və sevdiyiniz şirniyyatları əlavə edin. Sonra dəsti WhatsApp ilə göndərin, mövcudluğu təsdiq edəcəyik.', boxPcs:'ədəd', boxPick:'Şirniyyata toxunun, qutuya əlavə olunsun', boxCount:'Qutuda', boxSend:'WhatsApp ilə göndər', boxClear:'Təmizlə', boxHello:'Salam! 🌸\nHədiyyə qutusu yığmaq istəyirəm ({n} ədəd):', boxRemove:'Qutudan çıxar', boxAdd:'Qutuya əlavə et',
+Object.assign(TXT.az, {open1:'Açıqdır', closed1:'Bağlıdır', openEvery:'Hər gün açıqdır', boxEyebrow:'Hədiyyə qutusu', boxT:'Öz qutunuzu yığın', boxLead:'Ölçünü seçin və sevdiyiniz şirniyyatları əlavə edin. Sonra dəsti WhatsApp ilə göndərin, mövcudluğu təsdiq edəcəyik.', boxPcs:'ədəd', boxPick:'Şirniyyata toxunun, qutuya əlavə olunsun', boxCount:'Qutuda', boxSend:'WhatsApp-da aç', boxClear:'Təmizlə', boxHello:'Salam! 🌸\nHədiyyə qutusu yığmaq istəyirəm ({n} ədəd):', boxRemove:'Qutudan çıxar', boxAdd:'Qutuya əlavə et',
  openNow:'İndi açıqdır', closedNow:'İndi bağlıdır', closesAt:'Bağlanırıq:', opensToday:'Bu gün açılırıq:', opensTomorrow:'Sabah açılırıq:', everyDay:'Hər gün', openMaps:'Xəritədə aç', cPhone:'Zəng et', cMail:'E-poçt', cWa:'WhatsApp-da yaz', cAddr:'Ünvan'});
-Object.assign(TXT.ar, {open1:'مفتوح', closed1:'مغلق', openEvery:'مفتوح كل يوم', boxEyebrow:'علبة الهدايا', boxT:'اصنع علبتك بنفسك', boxLead:'اختر الحجم وأضف حلوياتك المفضلة، ثم أرسل المجموعة عبر واتساب وسنؤكد التوفر.', boxPcs:'قطعة', boxPick:'اضغط على الحلوى لوضعها في العلبة', boxCount:'في العلبة', boxSend:'أرسل عبر واتساب', boxClear:'مسح', boxHello:'مرحباً! 🌸\nأودّ تجهيز علبة هدايا ({n} قطع):', boxRemove:'إزالة من العلبة', boxAdd:'أضف إلى العلبة',
+Object.assign(TXT.ar, {open1:'مفتوح', closed1:'مغلق', openEvery:'مفتوح كل يوم', boxEyebrow:'علبة الهدايا', boxT:'اصنع علبتك بنفسك', boxLead:'اختر الحجم وأضف حلوياتك المفضلة، ثم أرسل المجموعة عبر واتساب وسنؤكد التوفر.', boxPcs:'قطعة', boxPick:'اضغط على الحلوى لوضعها في العلبة', boxCount:'في العلبة', boxSend:'افتح واتساب', boxClear:'مسح', boxHello:'مرحباً! 🌸\nأودّ تجهيز علبة هدايا ({n} قطع):', boxRemove:'إزالة من العلبة', boxAdd:'أضف إلى العلبة',
  openNow:'مفتوح الآن', closedNow:'مغلق الآن', closesAt:'نُغلق عند', opensToday:'نفتح اليوم عند', opensTomorrow:'نفتح غداً عند', everyDay:'كل يوم', openMaps:'افتح في الخرائط', cPhone:'اتصل بنا', cMail:'البريد', cWa:'راسلنا عبر واتساب', cAddr:'العنوان'});
 
 RV.ar = Object.assign({}, RV.en, AR_RV);
@@ -1807,6 +1807,10 @@ html[dir=rtl] .onb-x{right:auto;left:10px}
 .rv-ctry{opacity:.85!important}
 
 /* Gift-box ordering and spacing refinements */
+.bx-whatsapp{background:#25d366!important;color:#073b20!important;border:1px solid #1fb85a!important;box-shadow:0 4px 12px rgba(37,211,102,.2)}
+.bx-instagram{display:flex!important;align-items:center;justify-content:center;gap:8px}
+.bx-instagram svg{width:21px;height:21px;flex:none;display:block}
+
 .bx-lead{font-size:13px!important;max-width:360px!important;padding-inline:18px!important}
 .bx-send-options{display:flex;gap:10px;margin-top:5px}
 .bx-send-options .bx-send{flex:1;min-width:0;margin-top:0;padding:13px 8px;font-size:14px}
