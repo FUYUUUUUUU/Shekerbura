@@ -867,7 +867,7 @@ function boxRefresh(){
   const sd = g('boxSend'); sd.href = d.sendHref; sd.classList.toggle('off', !d.sendOn);
   if (d.sendOn) sd.removeAttribute('aria-disabled'); else sd.setAttribute('aria-disabled', 'true');
   const ig = g('boxInstagram'); if (ig) { ig.href = d.sendOn ? boxInstagramLink() : SOCIAL.instagram; ig.classList.toggle('off', !d.sendOn); }
-  sd.textContent = t('boxSend');
+  sd.innerHTML = `${ICON.whatsapp}<span>${t('boxSend')}</span>`;
 }
 document.addEventListener('click', e => {
   const q = sel => e.target.closest && e.target.closest(sel);
@@ -1808,8 +1808,8 @@ html[dir=rtl] .onb-x{right:auto;left:10px}
 
 /* Gift-box ordering and spacing refinements */
 .bx-whatsapp{background:#25d366!important;color:#073b20!important;border:1px solid #1fb85a!important;box-shadow:0 4px 12px rgba(37,211,102,.2)}
-.bx-instagram{display:flex!important;align-items:center;justify-content:center;gap:8px}
-.bx-instagram svg{width:21px;height:21px;flex:none;display:block}
+.bx-instagram{display:flex!important;align-items:center;justify-content:center;gap:4px}
+.bx-instagram svg{width:21px;height:21px;flex:none;display:block;margin-right:0!important}.bx-whatsapp{display:flex!important;align-items:center;justify-content:center;gap:6px}.bx-whatsapp svg{width:21px;height:21px;flex:none;display:block}
 
 .bx-lead{font-size:13px!important;max-width:360px!important;padding-inline:18px!important}
 .bx-send-options{display:flex;gap:10px;margin-top:5px}
