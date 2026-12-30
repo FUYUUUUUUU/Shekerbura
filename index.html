@@ -377,7 +377,7 @@ main#view{padding-top:106px!important}
 /* ================= DATA ================= */
 const WA_NUMBER = '994704393737';
 const SOCIAL = {
-  instagram:'https://www.instagram.com/shekerbura_sweethouse',
+  instagram:'https://ig.me/m/shekerbura_sweethouse',
   tiktok:'https://www.tiktok.com/@sekerbura_sweethouse',
   tripadvisor:'https://www.tripadvisor.ru/Restaurant_Review-g293934-d34838888-Reviews-ShekerBura_SweetHouse-Baku_Absheron_Region.html'
 };
@@ -838,7 +838,7 @@ function boxWaLink(){
 function boxInstagramLink(){
   const lines = boxItems.map(item => isWeightItem(item.id) ? `• ${boxName(item.id)} — ${weightLabel(item.grams || 100)}` : `• ${boxName(item.id)} × 1`).join('\n');
   const message = t('boxHello').replace('{n}', boxSize) + '\n' + lines + '\n\n' + t('waAsk');
-  return SOCIAL.instagram + '?text=' + encodeURIComponent(message);
+  return SOCIAL.instagram;
 }
 function boxView(){
   return `<section class="boxsec" id="box">
