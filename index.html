@@ -918,7 +918,7 @@ function cartView(){
   }).join('');
   return `<section class="page"><div class="wrap" style="max-width:700px"><a class="back" data-route="#/">${t('home')}</a>
     <h1>${t('cart')}</h1><div style="margin-top:30px">${rows}</div></div></section>
-    <div class="wa-bar"><a href="${waLink()}" target="_blank" rel="noopener">${ICON.whatsapp}<span>${t('toWa')}</span></a></div>`;
+    <div class="wa-bar" style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><a href="${waLink()}" target="_blank" rel="noopener" style="flex:1;min-width:145px">${ICON.whatsapp}<span>WhatsApp</span></a><a href="${SOCIAL.instagram}" target="_blank" rel="noopener" style="flex:1;min-width:145px;background:linear-gradient(135deg,#833ab4,#fd1d1d,#fcb045);color:#fff;border:0"><span>◎</span><span>Instagram</span></a></div>`;
 }
 
 function waLink(){
