@@ -852,7 +852,7 @@ function boxView(){
       <div class="bx-picks reveal" id="bxPicks" style="--d:.28s"></div>
       <div class="bx-send-options">
         <a class="btn bx-send reveal" id="boxSend" style="--d:.32s" target="_blank" rel="noopener"></a>
-        <a class="btn bx-send bx-instagram reveal" id="boxInstagram" style="--d:.36s" target="_blank" rel="noopener">Instagram</a>
+        <a class="btn bx-send bx-instagram reveal" id="boxInstagram" data-copy-order="box" style="--d:.36s" target="_blank" rel="noopener">Instagram</a>
       </div>
     </div>
   </section>`;
@@ -939,7 +939,7 @@ function cartView(){
   }).join('');
   return `<section class="page"><div class="wrap" style="max-width:700px"><a class="back" data-route="#/">${t('home')}</a>
     <h1>${t('cart')}</h1><div style="margin-top:30px">${rows}</div></div></section>
-    <div class="wa-bar" style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><a href="${waLink()}" target="_blank" rel="noopener" style="flex:1;min-width:145px">${ICON.whatsapp}<span>WhatsApp</span></a><a href="${SOCIAL.instagram}" target="_blank" rel="noopener" style="flex:1;min-width:145px;background:linear-gradient(135deg,#833ab4,#fd1d1d,#fcb045);color:#fff;border:0"><span>◎</span><span>Instagram</span></a></div>`;
+    <div class="wa-bar" style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><a href="${waLink()}" target="_blank" rel="noopener" style="flex:1;min-width:145px">${ICON.whatsapp}<span>WhatsApp</span></a><a href="${SOCIAL.instagram}" data-copy-order="cart" target="_blank" rel="noopener" style="flex:1;min-width:145px;background:linear-gradient(135deg,#833ab4,#fd1d1d,#fcb045);color:#fff;border:0"><span>◎</span><span>Instagram</span></a></div>`;
 }
 
 function waLink(){
@@ -2163,5 +2163,40 @@ footer .ctc{gap:20px}
 }
 </style>
 
-</body>
+
+<script>
+/* Copy the ready order text before opening Instagram Direct. */
+document.addEventListener('click', function(e){
+  const link = e.target.closest && e.target.closest('[data-copy-order]');
+  if(!link) return;
+  let message = '';
+  if(link.dataset.copyOrder === 'cart'){
+    const ids = Object.keys(cart).filter(k => cart[k] > 0 && ALL[k]);
+    const lines = ids.map(id => '• ' + L(ALL[id].name) + ' — ' + (isWeightItem(id) ? weightLabel(Number(cart[id])) : cart[id] + ' ' + t('waPc'))).join('\n');
+    message = t('waHello') + '\n' + lines + '\n\n' + t('waAsk');
+  } else if(link.dataset.copyOrder === 'box'){
+    const lines = boxItems.map(item => isWeightItem(item.id) ? '• ' + boxName(item.id) + ' — ' + weightLabel(item.grams || 100) : '• ' + boxName(item.id) + ' × 1').join('\n');
+    message = t('boxHello').replace('{n}', boxSize) + '\n' + lines + '\n\n' + t('waAsk');
+  }
+  if(!message) return;
+  const oldLabel = link.querySelector('span:last-child');
+  const oldText = oldLabel ? oldLabel.textContent : '';
+  function copied(){
+    if(oldLabel){ oldLabel.textContent = 'Текст скопирован — вставьте в Direct'; }
+    setTimeout(function(){ if(oldLabel && oldLabel.isConnected) oldLabel.textContent = oldText; }, 2600);
+  }
+  function fallbackCopy(){
+    const area = document.createElement('textarea');
+    area.value = message; area.setAttribute('readonly','');
+    area.style.position='fixed'; area.style.opacity='0'; area.style.left='-9999px';
+    document.body.appendChild(area); area.select();
+    try { document.execCommand('copy'); copied(); } catch(err) {}
+    area.remove();
+  }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(message).then(copied).catch(fallbackCopy);
+  } else { fallbackCopy(); }
+});
+</script>
+\n</body>
 </html>
